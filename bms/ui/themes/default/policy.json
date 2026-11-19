@@ -1,0 +1,35 @@
+{
+    "blocks": [
+        ["h","Privacy Policy"],
+        ["p","Last updated: <b>September 18, 2026</b>"],
+        ["p","This policy explains what information Crowbar Collective Inc. (we, us) collects when you play Black Mesa, and what we do with it. The short version: very little. The game has no advertising, analytics or tracking of its own."],
+
+        ["h","What Steam collects"],
+        ["p","Black Mesa is sold and run through Steam. Steam provides your account, purchases, achievements, cloud saves, the Workshop and the server browser, and Valve collects information for those features under its own privacy policy, which you can read at store.steampowered.com/privacy_agreement. We don't control that information. Steam gives us, as the developer, reports such as sales figures, achievement statistics and crash reports. We use them only to fix problems and improve the game."],
+
+        ["h","Our game servers"],
+        ["p","When you play on a multiplayer server run by Crowbar Collective, the server stores your Steam ID, rank and score to keep track of your progress and show rankings. While you are connected it also sees your IP address and in-game name, as any online game server must in order to connect you."],
+        ["p","We use this information only to run our servers, keep rankings and deal with cheating or abuse. We don't sell it and we don't share it with advertisers."],
+        ["p","Community servers are run by other people, not by us. Their owners may collect information under their own rules."],
+
+        ["h","What we don't do"],
+        ["li","We don't ask for your name, email, address or payment details in the game."],
+        ["li","We don't put advertising or analytics trackers in the game."],
+        ["li","We don't sell or rent your information."],
+
+        ["h","How long we keep it"],
+        ["p","We keep ranks and scores for as long as the ranking on that server exists. You can ask us to delete yours at any time."],
+
+        ["h","Your choices and rights"],
+        ["p","Playing on our servers is optional. You can ask us to see or delete the information our servers hold about you by emailing us with your Steam ID. Depending on where you live, for example under the GDPR in the EU and UK or the CCPA in California, you may also have the right to correct your information, object to how we use it, or complain to your local data protection authority. Where the GDPR applies, we rely on our legitimate interest in running fair, ranked multiplayer servers."],
+
+        ["h","Children"],
+        ["p","We don't knowingly collect information from children under 13. If you believe a child's information is on our servers, contact us and we will delete it."],
+
+        ["h","Changes"],
+        ["p","If we change this policy, we will update it here and change the date at the top."],
+
+        ["h","Contact"],
+        ["p","Questions or requests: Contact@CrowbarCollective.com"]
+    ]
+}

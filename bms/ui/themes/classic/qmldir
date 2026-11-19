@@ -1,0 +1,4 @@
+# QML directory listing file.
+# The classic theme is the default theme (../default) with a main menu of its own.
+
+singleton ClassicTheme 1.0				classic-theme.qml

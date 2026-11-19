@@ -1,0 +1,17 @@
+{
+    "title": "#QTUI_Theme_Classic_Title",
+    "author": "Crowbar Collective",
+    "description": "Revisit Black Mesa like it's 1998",
+    "imageSource": "image://game/ui/themes/classic/images/theme-thumbnail.jpg",
+    "overrides": {
+        "mainMenuPage": "routeview-index.qml",
+        "menuBackground": "image://game/ui/themes/classic/images/background.jpg",
+        "plainMenuHints": true,
+        "menuTint": false,
+        "accent": "#b8890e",
+        "noBackgroundLevel": true,
+        "sounds": {
+            "buttonClicked": "common/launch_select2.wav"
+        }
+    }
+}
