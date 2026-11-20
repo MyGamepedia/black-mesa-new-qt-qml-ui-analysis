@@ -29,8 +29,7 @@ RouteView { id: saveBeforeQuitView
                 objectName: "ui:btn:action[apply]"
                 text: L10n.strings.buttons.save
                 onClicked: {
-                    saveBeforeQuitView.saveGameRequest(null);
-                    BlackMesaEngine.executeClientCommandUnrestricted("quit");
+                    appRoot.saveBeforeExit("quit");
                 }
             }
 

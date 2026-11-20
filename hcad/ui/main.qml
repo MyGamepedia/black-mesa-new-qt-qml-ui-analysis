@@ -1,6 +1,7 @@
-﻿import QtQuick 2.9
+import QtQuick 2.9
 import QtQuick.Controls 2.2
 import QtQuick.Layouts 1.1
+import QtQuick.Window 2.2
 import CrowbarCollective 1.0
 
 Item {
@@ -9,106 +10,182 @@ Item {
 
     readonly property Route emptyRoute: Routes.empty
     readonly property Route mainMenuIndexRoute: Routes.index
-    // is the engine is currently loading a level
-    property bool isLoadingLevel: false
-    // hack bool used so onGameUIHidden can tell if the UI is being hidden because a level finished loading
-    // or because the user hit "Esc" to close the menu. onGameUIHidden gives Qml no context as to why the UI
-    // is hiding. If it is hiding because a level loaded, we don't want it to animate out. If it is hiding
-    // because the user is "Esc"ing out of it, we want to animate it out.
+    property bool isLoadingLevel: true
+    property bool isStartingLoad: false
+    readonly property bool showsLoadingScreen: isLoadingLevel || isStartingLoad
     property bool didLoadLevel: false
-    // can't trust the BlackMesaEngine.isInGame() response, because it considers the main menu level
-    // to be "in game". make our own based on what we know of the Qml state and the engine events
     property bool isInGame: false
-    // Tells us that player in multiplayer mode or not
     property bool isInMultiplayerMode: false
-    // It's responce for proper ui transition disable when saving game
     property bool isSaving: false
-    // this bool tells us whether or not a loading event is the loading event for the
-    // main menu map, or if this is a load event for a legitimate game/multiplayer session
+    readonly property bool waitingForSaveExit: saveExitTimer.command !== ""
     property bool _isInitialLoad: true
-    // if TRUE, it means last map loading failed ( in most of cases, it's related to not being able to connect to server )
+    property bool isBackgroundLoad: true
+    property string activeLoadingMap: ""
+    property bool hasReceivedLoadEvent: false
     property bool loadingErrorFlag: false
-    // if loadingErrorFlag is TRUE, this string is the error message.
     property string levelLoadingFinished_FailureReason: ""
-    // how much of the level has been loaded. used by footer.
-    property real loadPercent: 0.0
-	//is flare editor open?
-	property bool isLensFlareEditorOpen: false
+    property real loadPercent: 0
+    property string loadStatusText: ""
+    property string downloadFile: ""
+    property real downloadPercent: 0
+    property string requestedLoadMap: ""
+    property string loadingSaveMap: ""
+    property string pendingLoadKind: ""
+    property string pendingLoadName: ""
+    property bool isLensFlareEditorOpen: false
+    property bool isMenuBlocked: false
 
-    // Used to properly handle fast ESC and ~ keys pressing
-    //while animation of menu is still running, i.e. menu open/close state.
-    property bool isMenuBlocked: false;
+    Binding { target: Theme; property: "widthScale"; value: appRoot.width / 1920 }
+    Binding { target: Theme; property: "heightScale"; value: appRoot.height / 1080 }
+    onWidthChanged: { Theme.rootWidth = width; wallpaper.updateBackgroundImage(); }
+    onHeightChanged: { Theme.rootHeight = height; wallpaper.updateBackgroundImage(); }
 
-    Binding {
-        target: Theme
-        property: "widthScale"
-        value: appRoot.width / 1920;
-    }
-
-    Binding {
-        target: Theme
-        property: "heightScale"
-        value: appRoot.height / 1080;
-    }
-
-    onWidthChanged: {
-        Theme.rootWidth = appRoot.width;
-        wallpaper.updateBackgroundImage();
-    }
-
-    onHeightChanged: {
-        Theme.rootHeight = appRoot.height;
-        wallpaper.updateBackgroundImage();
-    }
-
+    opacity: waitingForSaveExit ? 0 : 1
+    enabled: !waitingForSaveExit
     focus: true
-    visible: true;
-    onVisibleChanged: BlackMesaEngine.setRootPanelVisibility(visible)
+    visible: true
+    onVisibleChanged: BlackMesaEngine.rootPanelVisibility = visible
+    // Blur the rendered game in the engine; Qt has no access to the game frame.
+    // HCADR's lens flare editor needs an unobscured view of the level.
+    readonly property bool blursGame: isInGame && visible && !showsLoadingScreen && !isLensFlareEditorOpen && !waitingForSaveExit
+    onBlursGameChanged: BlackMesaUtils.sendMessage({ id: "setBackgroundBlur", isEnabled: blursGame })
+
+    Component.onCompleted: {
+        forceActiveFocus();
+        BlackMesaUtils.sendMessage({ id: "setBackgroundBlur", isEnabled: blursGame });
+    }
+    Component.onDestruction: BlackMesaUtils.sendMessage({ id: "setBackgroundBlur", isEnabled: false })
 
     Keys.onPressed: {
-        if (BlackMesaUtils.disableUINavigation)
+        if (BlackMesaUtils.disableUINavigation || showsLoadingScreen)
             return;
-
+        // Text fields handle letters and editing keys before menu shortcuts.
+        var item = Window.activeFocusItem;
+        if (item && item.cursorPosition !== undefined && item.readOnly === false
+                && event.key >= Qt.Key_Space && event.key <= Qt.Key_ydiaeresis)
+            return;
         BlackMesaUtils.navigationUIHandle(event);
     }
 
-    Behavior on opacity {
-        enabled: !didLoadLevel && !appRoot.isSaving // do not animate appRoot opacity if opacity is changing due to a level load
-        SequentialAnimation {
-            ScriptAction { script: { isMenuBlocked = true; } }
-            NumberAnimation { target: appRoot; property: "opacity"; duration: 625  }
-            ScriptAction { script: { isMenuBlocked = false; } }
+    function focusMenuOrConsole() {
+        if (devConsole.state === "opened") devConsole.refocus();
+        else appRoot.forceActiveFocus();
+    }
+
+    function saveBeforeExit(command) {
+        if (waitingForSaveExit) return;
+        // Keep a transparent root rendering so Qt's animation-based timer keeps ticking
+        // after gameui_hide. The save thumbnail sees neither the menu nor its blur.
+        saveExitTimer.command = command;
+        appRoot.isSaving = true;
+        appRoot.visible = true;
+        BlackMesaUtils.saveGame(null, function () { saveExitTimer.start(); });
+    }
+
+    Timer {
+        id: saveExitTimer
+        property string command: ""
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            // Keep the root transparent until the queued exit/changegame takes effect.
+            BlackMesaEngine.executeClientCommandUnrestricted(command);
         }
     }
 
-	Wallpaper {  
-		id: wallpaper  
-		anchors.fill: parent  
-		visible: !appRoot.isLensFlareEditorOpen
-		showSkrim: !appRoot.isLensFlareEditorOpen && (isInGame || router.currentRoute !== Routes.index)  
-		darkenSkrim: isInGame  
-		suppressAnimations: isLoadingLevel || appRoot.isLensFlareEditorOpen  
-	}
+    function clearLoadingScreen() {
+        wallpaper.loadingImageSource = "";
+        requestedLoadMap = "";
+        activeLoadingMap = "";
+        loadingSaveMap = "";
+        pendingLoadKind = "";
+        pendingLoadName = "";
+        loadPercent = 0;
+        loadStatusText = "";
+        downloadFile = "";
+        downloadPercent = 0;
+        footer.levelName = "";
+    }
+
+    // Keep the selected artwork up across disconnect and the later loading events.
+    function prepareSelectedLoad(filename, title, imageSource, kind, mapName) {
+        if (!filename || isStartingLoad || (isLoadingLevel && !_isInitialLoad)) return;
+        _isInitialLoad = false;
+        isBackgroundLoad = BlackMesaUtils.isBackgroundMap(mapName);
+        isLoadingLevel = false;
+        isStartingLoad = true;
+        requestedLoadMap = mapName || "";
+        activeLoadingMap = requestedLoadMap;
+        loadingSaveMap = kind === "save" ? requestedLoadMap : "";
+        pendingLoadKind = kind;
+        pendingLoadName = filename;
+        wallpaper.loadingImageSource = imageSource || "";
+        wallpaper.showImage = true;
+        wallpaper.showExtras = false;
+        footer.levelName = isBackgroundLoad ? "" : title || "";
+        loadPercent = 0;
+        loadStatusText = "";
+        downloadFile = "";
+        appRoot.visible = true;
+        header.hide = true;
+        router.setRoute(emptyRoute.name, true);
+        autoBackgroundMusicTimer.stop();
+        BlackMesaEngine.executeClientCommandUnrestricted("gameui_preventescape");
+        // Draw the loading screen before asking the engine to leave the current level.
+        startSelectedLoad.restart();
+    }
+
+    Timer {
+        id: startSelectedLoad
+        interval: 50
+        onTriggered: {
+            BlackMesaEngine.executeClientCommandUnrestricted("gameui_allowescape");
+            startLoadTimeout.restart();
+            if (pendingLoadKind === "save") BlackMesaUtils.loadGame(pendingLoadName);
+            else BlackMesaUtils.loadMap(pendingLoadName);
+        }
+    }
+
+    Timer {
+        id: startLoadTimeout
+        interval: 10000
+        onTriggered: {
+            if (!isStartingLoad) return;
+            isStartingLoad = false;
+            clearLoadingScreen();
+            wallpaper.showExtras = true;
+            header.hide = false;
+            router.setRoute(mainMenuIndexRoute.name);
+            focusMenuOrConsole();
+        }
+    }
+
+    Wallpaper {
+        id: wallpaper
+        anchors.fill: parent
+        visible: !appRoot.isLensFlareEditorOpen
+        showSkrim: !appRoot.isLensFlareEditorOpen && !showsLoadingScreen
+            && (isInGame || router.currentRoute !== Routes.index)
+        darkenSkrim: isInGame
+        suppressAnimations: showsLoadingScreen || appRoot.isLensFlareEditorOpen
+    }
 
     GridLayout {
-		visible: !appRoot.isLensFlareEditorOpen
+        visible: !appRoot.isLensFlareEditorOpen && !showsLoadingScreen
         width: parent.width
-        height: parent.height
+        height: parent.height - footer.footerHeight
         flow: GridLayout.TopToBottom
-
-        rows: 3
+        rows: 2
         rowSpacing: 0
-        columns: 0
         columnSpacing: 0
 
         Header {
             id: header
             hide: true
-            visible: !appRoot.isLoadingLevel
+            z: 10
             currentRoute: router.currentRoute
             isInGame: appRoot.isInGame
             onRouteRequest: router.setRoute(routeName)
-
             Layout.preferredHeight: 128 * Theme.heightScale
             Layout.preferredWidth: parent.width
         }
@@ -119,274 +196,252 @@ Item {
             Layout.preferredWidth: parent.width
             isInGame: appRoot.isInGame
 
-            width: parent.width
-            height: parent.height
-            // the engine is bad at telling you what level it is loading. you can call `getChapterName`
-            // throughout the entire load, but it won't actually give you the correct level until it's
-            // halfway through the load. use signals from the router to handle loading maps and savegames
-            // so that we can tell the loading screen what map is loading because the engine can't.
-            onLoadGameRequest: {
-                footer.levelName = savegame.chapterName;
-                BlackMesaUtils.loadGame(savegame.savename);
-            }
-
-            onLoadMapRequest: {
-                footer.levelName = mapname;
-                BlackMesaUtils.loadMap(filename);
-            }
-
+            onLoadGameRequest: prepareSelectedLoad(savegame.savename, savegame.mapTitle ||
+                BlackMesaUtils.getChapterTitleFromMapName(savegame.map || "") || savegame.chapterName,
+                savegame.thumbnailUrl || savegame.thumbnail || "", "save", savegame.map || "")
+            onLoadMapRequest: prepareSelectedLoad(filename, mapname, imageSource, "map", filename)
             onSaveGameRequest: {
-                // TODO: A little hack, but this one is related to proper state management,
-                // so it should be refactored and implemented carefully. ( e.g. Because of UI
-                // transition is not very fast we have a bug with game save screenshot, the main
-                // menu overlay is saved on save game thumbnail...
-                appRoot.isSaving = true
+                appRoot.isSaving = true;
                 appRoot.visible = false;
-                BlackMesaUtils.saveGame(filename, function() {
-                    appRoot.isSaving = false
-                });
+                BlackMesaUtils.saveGame(filename, function () { appRoot.isSaving = false; });
             }
         }
+    }
 
-        Footer {
-            id: footer
-            isLoading: appRoot.isLoadingLevel
-            currentRoute: router.currentRoute
-            isInGame: appRoot.isInGame
-            loadPercent: appRoot.loadPercent
-            showLoadingProgress: !appRoot._isInitialLoad
-
-            onRouteRequest: router.setRoute(routeName)
-
-            Layout.preferredHeight: 72 * Theme.heightScale
-            Layout.preferredWidth: parent.width
-        }
+    Footer {
+        id: footer
+        visible: !appRoot.isLensFlareEditorOpen
+        z: 10
+        isLoading: appRoot.showsLoadingScreen
+        currentRoute: router.currentRoute
+        isInGame: appRoot.isInGame
+        loadPercent: appRoot.loadPercent
+        loadStatusText: appRoot.loadStatusText
+        downloadFile: appRoot.downloadFile
+        downloadPercent: appRoot.downloadPercent
+        showLoadingProgress: !appRoot.isBackgroundLoad
+        onRouteRequest: router.setRoute(routeName)
     }
 
     MouseArea {
-       enabled: InputBindingsManager.isBinding
-       anchors.fill: parent
-       hoverEnabled: InputBindingsManager.isBinding
-       acceptedButtons: Qt.AllButtons
-
-       z: 2000
-
-       onWheel: {
-           InputBindingsManager.handleBindingResponse({
-               key: InputBindingsManager.mouseMap[wheel.angleDelta.y > 0 ? 'wheelUp' : 'wheelDown']
-           });
-       }
-
-       onClicked: {
-           InputBindingsManager.handleBindingResponse({
-               key: InputBindingsManager.mouseMap[mouse.button],
-               code: mouse.button
-           });
-       }
+        enabled: InputBindingsManager.isBinding
+        anchors.fill: parent
+        hoverEnabled: InputBindingsManager.isBinding
+        acceptedButtons: Qt.AllButtons
+        z: 2000
+        onWheel: InputBindingsManager.handleBindingResponse({
+            key: InputBindingsManager.mouseMap[wheel.angleDelta.y > 0 ? 'wheelUp' : 'wheelDown']
+        })
+        onClicked: InputBindingsManager.handleBindingResponse({
+            key: InputBindingsManager.mouseMap[mouse.button], code: mouse.button
+        })
     }
 
-    // TODO: Refactor to use state. too much bitfucking
     Connections {
-        enabled: !isMenuBlocked
         target: BlackMesaEngine
-        ignoreUnknownSignals: true;
+        ignoreUnknownSignals: true
 
         onKeyCaptured: {
-           var buttonCodeString = BlackMesaEngine.keyButtonCodeToString(keyButtonCode);
-
-           if (InputBindingsManager.isBinding) {
-               InputBindingsManager.handleBindingResponse({
-                   key: buttonCodeString,
-                   code: keyButtonCode
-               });
-           } else if (InputBindingsManager.isSelected && event.key === Qt.Key_Escape) {
-               InputBindingsManager.clearSelection();
-           }
+            if (InputBindingsManager.isBinding) {
+                InputBindingsManager.handleBindingResponse({
+                    key: BlackMesaEngine.keyButtonCodeToString(keyButtonCode), code: keyButtonCode
+                });
+            } else if (InputBindingsManager.isSelected && keyButtonCode === BlackMesaEngine.KEY_ESCAPE) {
+                InputBindingsManager.clearSelection();
+            }
         }
 
         onGameUIActived: {
+            if (waitingForSaveExit) {
+                BlackMesaEngine.releaseInputFromGameUI();
+                return;
+            }
             BlackMesaEngine.grabInputForGameUI();
-
-            isInGame = BlackMesaEngine.isInGame() && !_isInitialLoad && !BlackMesaEngine.isLevelMainMenuBackground() && !isLoadingLevel
-
-            if (_isInitialLoad) {
-                wallpaper.updateBackgroundImage(BlackMesaEngine.getMainMenuBackgroundName());
-            }
-
-            // if UI activated after an error flag raised, this means the loading failed - so we go back to the server list.
-            if ( loadingErrorFlag ) {
-                loadingErrorFlag = false; // reset the flag
-                header.hide = false;
-                router.setRoute(Routes.multiplayer.name);
-            }
-
-            else if ( !isLoadingLevel && !_isInitialLoad && !appRoot.visible ) {
-                // TODO: This is terrible. Fix this awful mess of cross-invokation
-
-                // GameUIActived is fired by onLevelLoadingStarted, breaking the contract of this handler.
-                // because of this, we need to know the difference between a valid invocation of this
-                // handler by the engine, or the fake invocation in the loading handler below.
-
-                // If it's an invokation from below, then the UI is already active. In this case,
-                // we don't want to do anything here, otherwise the
-                // router will try to transtition to the index route with an animation just before
-                // it is told to transition again to the empty route without a transition by onLevelLoadingStarted.
-                // the fact that the router is already transitioning to index with a transition delays
-                // the real immediate transition to empty for the loading screen that we actually want
-                // and produces visual artifacts.
-
-                // only unhide the header and route to index if this is either the initial load of the ui,
-                // or if the UI is not already active
+            isInGame = BlackMesaEngine.isInGame && !BlackMesaEngine.isLevelMainMenuBackground && !showsLoadingScreen;
+            isInMultiplayerMode = isInGame && BlackMesaEngine.isInMultiplayerMode;
+            if (!showsLoadingScreen && (!appRoot.visible || loadingErrorFlag)) {
+                loadingErrorFlag = false;
                 header.hide = false;
                 router.setRoute(mainMenuIndexRoute.name);
             }
-
             appRoot.visible = true;
-            appRoot.forceActiveFocus();
-
-            if (BlackMesaEngine.getMaxClients() < 2 && !BlackMesaEngine.isLevelMainMenuBackground() && BlackMesaEngine.isInGame()) {
+            focusMenuOrConsole();
+            if (BlackMesaEngine.maxClients < 2 && isInGame)
                 BlackMesaEngine.executeClientCommandUnrestricted("setpause nomsg");
-            }
         }
 
-        onGameUIHidden: {  
-			didLoadLevel = false;  
-			devConsole.state = "closed";  
-			// reset editor state directly — do NOT call lensFlareEditor.hide() here  
-			// because onGameUIHidden already handles appRoot.visible and releaseInput  
-			lensFlareEditor.state = "closed";  
-			lensFlareEditor.ownedUI = false;
-			lensFlareEditor._savedShowExtras = false;  
-			appRoot.isLensFlareEditorOpen = false;  
-			appRoot.visible = false;  
-			header.hide = true;  
-			router.setRoute(emptyRoute.name, didLoadLevel);  
-			BlackMesaEngine.releaseInputFromGameUI();  
-		  
-			if (BlackMesaEngine.getMaxClients() < 2 && !BlackMesaEngine.isLevelMainMenuBackground() && BlackMesaEngine.isInGame()) {  
-				BlackMesaEngine.executeClientCommandUnrestricted("unpause nomsg");  
-			}  
-		}
+        onGameUIHidden: {
+            if (waitingForSaveExit) {
+                BlackMesaEngine.rootPanelVisibility = true;
+                BlackMesaEngine.releaseInputFromGameUI();
+                BlackMesaEngine.executeClientCommandUnrestricted("unpause nomsg");
+                return;
+            }
+            // Disconnecting for a selected load may hide the menu before loading starts.
+            if (showsLoadingScreen) return;
+            didLoadLevel = false;
+            lensFlareEditor.resetEditorData();
+            lensFlareEditor.state = "closed";
+            lensFlareEditor.ownedUI = false;
+            lensFlareEditor._savedShowExtras = false;
+            appRoot.isLensFlareEditorOpen = false;
+            appRoot.visible = false;
+            header.hide = true;
+            router.setRoute(emptyRoute.name, true);
+            BlackMesaEngine.releaseInputFromGameUI();
+            if (BlackMesaEngine.maxClients < 2 && !BlackMesaEngine.isLevelMainMenuBackground && BlackMesaEngine.isInGame)
+                BlackMesaEngine.executeClientCommandUnrestricted("unpause nomsg");
+        }
 
         onLevelLoadingStarted: {
-            BlackMesaEngine.executeClientCommandUnrestricted("unpause nomsg");
-            // this is false whenever the Qt loading screen is not supposed to show during the load
-            // (defer to in-game HUD "LOADING" modal)
-            var shouldUpdateProgressBar = showProgressDialog || BlackMesaEngine.isLevelMainMenuBackground() || BlackMesaEngine.getLevelNameShort().length === 0;
-
-            //TODO: this is not good. don't cross event handlers...
-            //      this is the reason that nasty if/else in the actived handler is there.
-            if (shouldUpdateProgressBar && appRoot.visible) {
-                BlackMesaEngine.gameUIActived();
+            // The engine can repeat this event with an empty name or a transient false
+            // background flag. Keep the known destination until a real map replaces it.
+            var incomingMap = levelName || requestedLoadMap || activeLoadingMap;
+            if (isBackgroundLevel || BlackMesaUtils.isBackgroundMap(incomingMap)) {
+                isBackgroundLoad = true;
+            } else if (incomingMap || pendingLoadKind) {
+                isBackgroundLoad = false;
             }
-
-            wallpaper.updateBackgroundImage(levelName);
-
-            BlackMesaEngine.setShouldUpdateProgressBar(shouldUpdateProgressBar);
-            BlackMesaEngine.releaseInputFromGameUI();
-
-            isInGame = false
-            isLoadingLevel = true
-            wallpaper.showImage = true
-            wallpaper.showExtras = false
+            activeLoadingMap = incomingMap;
+            if (isBackgroundLoad) footer.levelName = "";
+            hasReceivedLoadEvent = true;
             autoBackgroundMusicTimer.stop();
+            startLoadTimeout.stop();
+            BlackMesaEngine.executeClientCommandUnrestricted("unpause nomsg");
+            var showProgress = showProgressDialog || isBackgroundLevel || appRoot.visible || isStartingLoad
+                || BlackMesaEngine.levelNameShort.length === 0;
+            BlackMesaEngine.shouldUpdateProgressBar = showProgress;
+            if (showProgress) appRoot.visible = true;
+
+            // The explicit selection wins over the engine's sometimes late map name.
+            var loadingMap = requestedLoadMap || levelName;
+            if (!requestedLoadMap && !pendingLoadKind && !isBackgroundLoad && loadingMap) {
+                var chapter = BlackMesaUtils.chapterOfMap(loadingMap);
+                wallpaper.loadingImageSource = chapter ? BlackMesaUtils.chapterImageSource(chapter) : "";
+                if (!footer.levelName) footer.levelName = BlackMesaUtils.getChapterTitleFromMapName(loadingMap);
+            }
+            if (isBackgroundLoad && !requestedLoadMap && !pendingLoadKind) wallpaper.loadingImageSource = "";
+            wallpaper.updateBackgroundImage(loadingMap);
+            isInGame = false;
+            isLoadingLevel = true;
+            isStartingLoad = false;
+            loadPercent = 0;
+            loadStatusText = "";
+            downloadFile = "";
+            wallpaper.showImage = true;
+            wallpaper.showExtras = false;
             router.setRoute(emptyRoute.name, true);
-            header.hide = true
+            header.hide = true;
+            // Advice is clickable while the visible loading screen owns mouse input.
+            if (showProgress && !_isInitialLoad) BlackMesaEngine.grabInputForGameUI();
+            else BlackMesaEngine.releaseInputFromGameUI();
         }
 
         onLevelLoadingFinished: {
-            var isLevelMainMenuBackground, currentLevelName;
-
-            _isInitialLoad = false
-            isLoadingLevel = false
-            didLoadLevel = true
-            isInGame = !_isInitialLoad && !BlackMesaEngine.isLevelMainMenuBackground()
-            wallpaper.showImage = false
+            BlackMesaEngine.shouldUpdateProgressBar = false;
+            isLoadingLevel = false;
+            isStartingLoad = false;
+            _isInitialLoad = false;
+            didLoadLevel = true;
+            clearLoadingScreen();
+            isInMultiplayerMode = BlackMesaEngine.isInGame && BlackMesaEngine.isInMultiplayerMode;
+            isInGame = BlackMesaEngine.isInGame && !BlackMesaEngine.isLevelMainMenuBackground;
+            wallpaper.showImage = false;
             wallpaper.showExtras = true;
-            appRoot.loadPercent = 0;
-            footer.levelName = "";
-            footer.isInGame = BlackMesaEngine.isInGame() && !BlackMesaEngine.isLevelMainMenuBackground();
-
-            isLevelMainMenuBackground = BlackMesaEngine.isLevelMainMenuBackground();
-            currentLevelName = BlackMesaEngine.getLevelName();
-            isInMultiplayerMode = BlackMesaEngine.isInGame() && BlackMesaEngine.isInMultiplayerMode();
-
-            // if there was an error, raise the error flag.
-            // note that the "isError" variable name comes from BlackMesaUIInstance.cpp
-            if ( isError === true ) {
-                // fill the error string.  note that the "failureReason" variable name comes from BlackMesaUIInstance.cpp
-                levelLoadingFinished_FailureReason = failureReason;
-                // show the error message in an Alert box.
-                alertLoadFailed.show();
+            wallpaper.updateBackgroundImage(BlackMesaEngine.mainMenuBackgroundName);
+            if (isError) {
+                levelLoadingFinished_FailureReason = failureReason.charAt(0) === "#"
+                    ? BlackMesaEngine.getLocalizedString(failureReason) : failureReason;
                 loadingErrorFlag = true;
                 didLoadLevel = false;
                 isInGame = false;
-            } else if (isLevelMainMenuBackground) {
+                wallpaper.showImage = true;
+                header.hide = false;
+                router.setRoute(mainMenuIndexRoute.name);
+                alertLoadFailed.show();
+            } else if (BlackMesaEngine.isLevelMainMenuBackground) {
+                BlackMesaEngine.executeClientCommandUnrestricted("unpause nomsg");
                 Sound.startMusic();
                 header.hide = false;
                 router.setRoute(mainMenuIndexRoute.name);
-                wallpaper.updateBackgroundImage(BlackMesaEngine.getMainMenuBackgroundName());
                 BlackMesaEngine.grabInputForGameUI();
+                focusMenuOrConsole();
             } else {
-                didLoadLevel = false;
-                isInGame = false;
-                header.hide = false;
                 Sound.stopMusic();
-                router.setRoute(mainMenuIndexRoute.name);
-                wallpaper.updateBackgroundImage(BlackMesaEngine.getMainMenuBackgroundName());
+                // The engine hides the UI after a successful load; Esc rebuilds the pause page.
+                header.hide = true;
+                router.setRoute(emptyRoute.name, true);
             }
         }
 
         onDisconnectedFromServer: {
-            footer.isInGame = appRoot.isInGame = BlackMesaEngine.isInGame() && !BlackMesaEngine.isLevelMainMenuBackground()
+            isInGame = false;
+            isInMultiplayerMode = false;
+            if (!showsLoadingScreen && !requestedLoadMap) {
+                wallpaper.updateBackgroundImage(BlackMesaEngine.mainMenuBackgroundName);
+                wallpaper.showImage = true;
+                wallpaper.showExtras = true;
+            }
         }
 
         onUpdateProgressValue: {
-            appRoot.loadPercent = progressValue;
+            if (!pendingLoadKind && (!activeLoadingMap || BlackMesaUtils.isBackgroundMap(activeLoadingMap))
+                    && BlackMesaUtils.isBackgroundMap(BlackMesaEngine.levelNameShort)) {
+                isBackgroundLoad = true;
+            }
+            if (isBackgroundLoad) footer.levelName = "";
+            // Saves/console loads may reveal their map only halfway through loading.
+            // Explicit chapter selections retain the campaign title supplied by the card.
+            if (!isBackgroundLoad && pendingLoadKind !== "map") {
+                var loadedMap = requestedLoadMap || BlackMesaEngine.levelNameShort;
+                if (loadedMap && !/^background/i.test(loadedMap))
+                    footer.levelName = BlackMesaUtils.getChapterTitleFromMapName(loadedMap);
+            }
+            var download = /^Downloading (.+)$/.exec(statusText || "");
+            if (download) {
+                downloadFile = download[1];
+                downloadPercent = Math.max(0, Math.min(1, progressValue));
+            } else {
+                downloadFile = "";
+                loadPercent = Math.max(0, Math.min(1, progressValue));
+                if (statusText && statusText.length)
+                    loadStatusText = statusText.charAt(0) === "#"
+                        ? BlackMesaEngine.getLocalizedString(statusText) : statusText;
+            }
         }
     }
 
+    // When a theme is loaded after the background level, its load signals have passed.
     Timer {
         id: autoBackgroundMusicTimer
         interval: 1250
-        repeat: false
         running: true
-        triggeredOnStart: false
-
-        // TODO: again, ...bitfucking
         onTriggered: {
-            _isInitialLoad = false;
+            if (hasReceivedLoadEvent || isStartingLoad) return;
             isLoadingLevel = false;
-            header.hide = false;
+            _isInitialLoad = false;
+            isInGame = BlackMesaEngine.isInGame && !BlackMesaEngine.isLevelMainMenuBackground;
+            wallpaper.showImage = !BlackMesaEngine.isInGame;
             wallpaper.showExtras = true;
+            wallpaper.updateBackgroundImage(BlackMesaEngine.mainMenuBackgroundName);
+            header.hide = false;
             router.setRoute(mainMenuIndexRoute.name);
-            wallpaper.updateBackgroundImage(BlackMesaEngine.getMainMenuBackgroundName());
-            Sound.startMusic();
+            if (!isInGame) Sound.startMusic();
         }
     }
 
-    DevConsole {
-        id: devConsole
-    }
-	
-	LensFlareEditor {
-        id: lensFlareEditor
-    }
-	
-    // Alert reporting loading error failed
-    Alert { id: alertLoadFailed
+    DevConsole { id: devConsole; z: 1500 }
+    LensFlareEditor { id: lensFlareEditor }
+
+    Alert {
+        id: alertLoadFailed
         titleText: BlackMesaEngine.getLocalizedString("#BlackMesaUI_Error")
         messageText: levelLoadingFinished_FailureReason
-
-        buttons: VisualItemModel { id: buttons
-
+        buttons: VisualItemModel {
             DefaultButton {
                 objectName: "ui:btn:action[apply]"
                 text: BlackMesaEngine.getLocalizedString("#GameUI_OK")
-                onClicked: {
-                    levelLoadingFinished_FailureReason = ""; // reset variable
-                    alertLoadFailed.hide();
-                }
+                onClicked: { levelLoadingFinished_FailureReason = ""; alertLoadFailed.hide(); }
             }
         }
     }

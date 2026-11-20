@@ -39,4 +39,6 @@ OptionsListRow 1.0						component-optionslist-row.qml
 VerticalScrollBar 1.0					component-scrollbar-vertical.qml
 BindingList 1.0							component-binding.qml
 BindingCell 1.0							component-optionslist-input-bindingcell.qml
+Spinner 1.0 component-spinner.qml
+LoadingPanel 1.0 component-loading-panel.qml
 MenuNavGuide 1.0                       	component-menu-navigation-guide.qml

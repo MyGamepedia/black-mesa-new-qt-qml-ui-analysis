@@ -25,7 +25,7 @@ Item {
     //readonly property int   confettiDuration: 4540  
   
     // Layout base Y — tied to logo position, drives gradient and text  
-    readonly property int   layoutY: Math.ceil(parent.height / 2  
+    readonly property int   layoutY: Math.ceil(profileWidget.height / 2  
                                          - 80  * Theme.heightScale  
                                          - 157 * Theme.heightScale / 2)  
   
@@ -54,7 +54,7 @@ Item {
     readonly property int   _cy: avatarY + avatarSize / 2  
   
     // Gradient  
-    readonly property int   gradientX:         parent.width  
+    readonly property int   gradientX:         profileWidget.width  
     readonly property int   gradientWidth:     Math.ceil(840 * Theme.widthScale)  
     readonly property int   gradientTopCut:    layoutY - Math.ceil(24 * Theme.heightScale)  
     readonly property int   gradientBottomCut: layoutY + circleOuterAccentSize + Math.ceil(24 * Theme.heightScale)  
@@ -77,7 +77,7 @@ Item {
 
     readonly property bool _isSpecialGuest: _guestPhraseKey !== "GUEST_NONE"
     readonly property int  welcomeTextWidth: Math.max(Math.ceil(260 * Theme.widthScale),
-                                                      parent.width - welcomeX - Math.ceil(48 * Theme.widthScale))
+                                                      profileWidget.width - welcomeX - Math.ceil(48 * Theme.widthScale))
 
     function isTranslationKey(text) {
         return text && text.length > 0 && text.charAt(0) === "#";
@@ -440,7 +440,7 @@ Item {
     }*/  
   
     Component.onCompleted: {  
-		if (BlackMesaEngine.isLevelMainMenuBackground())  
+		if (BlackMesaEngine.isLevelMainMenuBackground)  
 			_loadTimer.start();  
 	}
   
@@ -489,7 +489,7 @@ Item {
     /*AnimatedImage {  
         id: _confettiAnim  
         anchors.fill: parent  
-        source:   "vfs:///ui/videos/hirken8_confetti-confetti-from-right-121985.gif"  
+        source:   "vfs:///ui/themes/default/videos/hirken8_confetti-confetti-from-right-121985.gif"  
         fillMode: Image.Stretch  
         playing:  false  
     
@@ -596,15 +596,15 @@ Item {
             id: _avatarSource  
             x: avatarX;  y: avatarY  
             width: avatarSize;  height: avatarSize  
-            source: "image://game/ui/images/avatarplaceholder.png"  
+            source: "image://game/ui/themes/default/images/avatarplaceholder.png"  
             fillMode: Image.Stretch  
             asynchronous: true  
             cache: false  
             visible: false  
             onStatusChanged: {  
                 if (status === Image.Error  
-                        && source !== "image://game/ui/images/avatarplaceholder.png")  
-                    source = "image://game/ui/images/avatarplaceholder.png";  
+                        && source !== "image://game/ui/themes/default/images/avatarplaceholder.png")  
+                    source = "image://game/ui/themes/default/images/avatarplaceholder.png";  
             }  
         }  
   

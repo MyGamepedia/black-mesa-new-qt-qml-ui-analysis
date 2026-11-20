@@ -46,7 +46,7 @@ RouteView {
 		            anchors.topMargin: 16 * Theme.heightScale
 		            width: 48 * Theme.heightScale
 		            height: 48 * Theme.heightScale
-		            source: "image://game/ui/images/user-avatar.png"
+		            source: "image://game/ui/themes/default/images/user-avatar.png"
 		            fillMode: Image.Stretch
 		            asynchronous: true
 		        }
@@ -142,7 +142,7 @@ RouteView {
 		            anchors.topMargin: 16 * Theme.heightScale
 		            width: 48 * Theme.heightScale
 		            height: 48 * Theme.heightScale
-		            source: "image://game/ui/images/user-avatar.png"
+		            source: "image://game/ui/themes/default/images/user-avatar.png"
 		            fillMode: Image.Stretch
 		            asynchronous: true
 		        }

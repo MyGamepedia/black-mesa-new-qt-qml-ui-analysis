@@ -27,19 +27,12 @@ CarouselItem {
         }
 
         Text { id: saveTypeText
-            text: {
-                var labels = {
-                        autosave: L10n.strings.labels.autoSave,
-                        quick: L10n.strings.labels.quickSave,
-                        manual: L10n.strings.labels.manualSave
-                    };
-
-                return labels[saveType] || "";
-            }
+            objectName: "ui:save:type"
+            text: BlackMesaUtils.saveTypeLabel(saveType)
             font.capitalization: Font.AllUppercase
             font.pixelSize: dateFontSize
             font.family: saveType === "manual" ? Theme.fonts.bold : Theme.fonts.regular
-            color: saveType === "auto" ? Theme.colors.dimmedText : Theme.colors.text
+            color: saveType === "auto" || saveType === "autosave" ? Theme.colors.dimmedText : Theme.colors.text
         }
     }
 }

@@ -156,7 +156,7 @@ Item { id: selectInput
     // Warning sign on top  ( used for Video Options )
     Image { id: warningSign
         visible: model.options.get(selectedIndex).warning ? 1 : 0;
-        source: "image://game/ui/images/warning.png"
+        source: "image://game/ui/themes/default/images/warning.png"
         height: Math.ceil(32 * Theme.heightScale)
         width: Math.ceil(32 * Theme.heightScale)
         anchors.left: parent.right

@@ -27,13 +27,13 @@ Item {
             Row {
                 Image {
                     anchors.verticalCenter: parent.verticalCenter
-                    source: isControllerUsed ? "image://game/ui/images/navigation/lb-white.png" : "image://game/ui/images/navigation/a-key.png"
+                    source: isControllerUsed ? "image://game/ui/themes/default/images/navigation/lb-white.png" : "image://game/ui/themes/default/images/navigation/a-key.png"
                     width: Math.ceil(54 * Theme.widthScale)
                     fillMode: Image.PreserveAspectFit
                 }
                 Image {
                     anchors.verticalCenter: parent.verticalCenter
-                    source: isControllerUsed ? "image://game/ui/images/navigation/rb-white.png" : "image://game/ui/images/navigation/d-key.png"
+                    source: isControllerUsed ? "image://game/ui/themes/default/images/navigation/rb-white.png" : "image://game/ui/themes/default/images/navigation/d-key.png"
                     width: Math.ceil(54 * Theme.widthScale)
                     fillMode: Image.PreserveAspectFit
                 }
@@ -52,7 +52,7 @@ Item {
             Row {
                 Image {
                     anchors.verticalCenter: parent.verticalCenter
-                    source: isControllerUsed ? "image://game/ui/images/navigation/controller-arrows.png" : "image://game/ui/images/navigation/keyboard-arrows.png"
+                    source: isControllerUsed ? "image://game/ui/themes/default/images/navigation/controller-arrows.png" : "image://game/ui/themes/default/images/navigation/keyboard-arrows.png"
                     width: Math.ceil(54 * Theme.widthScale)
                     fillMode: Image.PreserveAspectFit
                 }
@@ -71,7 +71,7 @@ Item {
             Row {
                 Image {
                     anchors.verticalCenter: parent.verticalCenter
-                    source: isControllerUsed ? "image://game/ui/images/navigation/b-color.png" : "image://game/ui/images/navigation/backspace.png"
+                    source: isControllerUsed ? "image://game/ui/themes/default/images/navigation/b-color.png" : "image://game/ui/themes/default/images/navigation/backspace.png"
                     width: Math.ceil(42 * Theme.widthScale)
                     fillMode: Image.PreserveAspectFit
                 }
@@ -90,7 +90,7 @@ Item {
             Row {
                 Image {
                     anchors.verticalCenter: parent.verticalCenter
-                    source: isControllerUsed ? "image://game/ui/images/navigation/a-color.png" : "image://game/ui/images/navigation/enter-key.png"
+                    source: isControllerUsed ? "image://game/ui/themes/default/images/navigation/a-color.png" : "image://game/ui/themes/default/images/navigation/enter-key.png"
                     width: Math.ceil(42 * Theme.widthScale)
                     fillMode: Image.PreserveAspectFit
                 }

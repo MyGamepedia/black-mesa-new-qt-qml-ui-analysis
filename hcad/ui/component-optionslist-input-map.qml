@@ -1,4 +1,4 @@
-﻿import QtQuick 2.9
+import QtQuick 2.9
 import QtGraphicalEffects 1.0
 
 Item { id: mapInput
@@ -44,7 +44,7 @@ Item { id: mapInput
     ]
 
     Image { id: chevronLeft
-        source: "image://game/ui/images/chevron-left.png"
+        source: "image://game/ui/themes/default/images/chevron-left.png"
         height: chevronHeight
         width: chevronWidth
         opacity: 0.5
@@ -111,7 +111,7 @@ Item { id: mapInput
     }
 
     Image { id: chevronRight
-        source: "image://game/ui/images/chevron-right.png"
+        source: "image://game/ui/themes/default/images/chevron-right.png"
         height: chevronHeight
         width: chevronWidth
         opacity: 0.5

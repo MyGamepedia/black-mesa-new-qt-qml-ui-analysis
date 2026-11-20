@@ -28,6 +28,8 @@ RouteView { id: loadGame
                 BlackMesaUtils.getSaveGames().forEach(function (save) {
                     append({
                         savename: save.savename,
+                        map: save.map,
+                        mapTitle: save.mapTitle,
                         chapter: save.chapter,
                         chapterName: save.chapterName,
                         date: save.dateCreated,

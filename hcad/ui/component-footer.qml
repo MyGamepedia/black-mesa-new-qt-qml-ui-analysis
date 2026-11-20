@@ -1,4 +1,4 @@
-﻿import QtQuick 2.9
+import QtQuick 2.9
 import CrowbarCollective 1.0
 
 Item { id: footer
@@ -10,6 +10,15 @@ Item { id: footer
     property string levelName: ""
     property bool isInGame: false
     property real loadPercent: 0
+    property string loadStatusText: ""
+    property string downloadFile: ""
+    property real downloadPercent: 0
+
+    readonly property bool exitConfirmationOpen: !!currentRoute && (
+        currentRoute.name === Routes.quit.name
+        || currentRoute.name === Routes.savebeforequit.name
+        || currentRoute.name === Routes.backtoblackmesa.name
+        || currentRoute.name === Routes.savebeforeblackmesa.name)
 
     property int footerHeight: Math.ceil(72 * Theme.heightScale)
     property int footerMargin: Math.ceil(32 * Theme.widthScale)
@@ -32,11 +41,12 @@ Item { id: footer
     property bool _showBackToGameButton: isInGame && (currentRoute.name === Routes.index.name || currentRoute.name === Routes.empty.name)
 
     width: parent.width
-    height: footerHeight
+    height: isLoading ? Math.ceil(260 * Theme.heightScale) : footerHeight
 
     anchors.bottom: parent.bottom
 
     Rectangle { id: letterboxBackground
+        visible: !footer.isLoading
         anchors.fill: parent
         color: Theme.colors.subNavBackground
         opacity: Theme.opacity.subNav
@@ -45,10 +55,12 @@ Item { id: footer
     Component { id: menuFooter
         Item {
             anchors.fill: parent
+            // A confirmation owns input until its Cancel/Save/Exit action is chosen.
+            // Disabling the parent also prevents hover highlights behind the dialog.
+            enabled: !footer.exitConfirmationOpen
 
-            Row {
+            Item {
                 anchors.fill: parent
-                spacing: 0
 
                 anchors.leftMargin: footerMargin
                 anchors.rightMargin: footerMargin
@@ -59,7 +71,7 @@ Item { id: footer
                     anchors.verticalCenter: parent.verticalCenter
 
                     Image {
-                        source: "image://game/ui/images/compass.png"
+                        source: "image://game/ui/themes/default/images/compass.png"
                         asynchronous: true
 
                         height: compassIconDimension
@@ -79,7 +91,9 @@ Item { id: footer
                     anchors.verticalCenter: parent.verticalCenter
 
                     selected: currentRoute.name === Routes.quit.name
+                        || currentRoute.name === Routes.savebeforequit.name
                     onClicked: {
+                        if (footer.exitConfirmationOpen) return;
                         if ( isInGame ) {
                             footer.routeRequest(Routes.savebeforequit.name)
                         } else {
@@ -89,15 +103,32 @@ Item { id: footer
                 }
 
                 LetterboxButton {
+                    id: id_btn_blackmesa
+                    objectName: "ui:btn:action[basegame]"
+                    text: L10n.strings.buttons.backToBlackMesa
+                    height: footer.height
+                    anchors.left: id_btn_quit.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    selected: currentRoute.name === Routes.backtoblackmesa.name
+                        || currentRoute.name === Routes.savebeforeblackmesa.name
+                    onClicked: {
+                        if (footer.exitConfirmationOpen) return;
+                        footer.routeRequest(isInGame
+                            ? Routes.savebeforeblackmesa.name : Routes.backtoblackmesa.name);
+                    }
+                }
+
+                LetterboxButton {
                     id: id_btn_back
                     objectName: "ui:btn:action[back]"
                     visible: _showBackButton || _showBackToGameButton
                     text: _showBackButton ? L10n.strings.buttons.back : L10n.strings.buttons.backToGame
                     height: footer.height
-                    anchors.left: id_btn_quit.right
+                    anchors.left: id_btn_blackmesa.right
                     anchors.verticalCenter: parent.verticalCenter
 
                     onClicked: {
+                        if (footer.exitConfirmationOpen) return;
                         if (_showBackButton) {
                             footer.routeRequest(Routes.back.name);
                         } else {
@@ -108,6 +139,14 @@ Item { id: footer
 
                 MenuNavGuide {
                     id: menuNavGuide
+                    objectName: "ui:footer:navguide"
+                    // Fit the hints into the space left by the three footer buttons.
+                    readonly property real availableWidth: Math.max(0, parent.width
+                        - (id_btn_back.visible ? id_btn_back.x + id_btn_back.width
+                            : id_btn_blackmesa.x + id_btn_blackmesa.width)
+                        - 16 * Theme.widthScale)
+                    scale: Math.min(1, availableWidth / width)
+                    transformOrigin: Item.Right
 
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: parent.right
@@ -140,7 +179,7 @@ Item { id: footer
                     }
 
                     Image {
-                        source: discordLinkArea.containsMouse ? "image://game/ui/images/discord-purple.png" : "image://game/ui/images/discord-white.png"
+                        source: discordLinkArea.containsMouse ? "image://game/ui/themes/default/images/discord-purple.png" : "image://game/ui/themes/default/images/discord-white.png"
                         asynchronous: true
 
                         height: discordLinkHeight
@@ -159,88 +198,15 @@ Item { id: footer
         }
     }
 
-    // no animations in loading footer. the engine uses too many resources
-    // and animations become jittery or are passed over all together
     Component { id: loadingFooter
-        Item {           
-            Timer {
-                property int quoteIndex: -1
-                property variant quotes: (function () {
-                    return Object.keys(L10n.strings.loading.quotes).map(function (key) {
-                        return L10n.strings.loading.quotes[key];
-                    });
-                }())
-
-                triggeredOnStart: true
-                interval: 5000
-                repeat: true
-                running: showLoadingProgress
-                onTriggered: {
-                    // TODO: infinite loop if quotes.length === 1
-                    var newIndex = quoteIndex;
-                    while (newIndex === quoteIndex) {
-                        newIndex = Math.floor(Math.random() * quotes.length)
-                    }
-
-                    loadingQuoteText.text = quotes[newIndex];
-                    quoteIndex = newIndex;
-                }
-            }
-
+        LoadingPanel {
             anchors.fill: parent
-
-            Text { id: loadingQuoteText
-                visible: showLoadingProgress
-                anchors.left: parent.left
-                anchors.leftMargin: footerMargin
-                anchors.verticalCenter: parent.verticalCenter
-                color: Theme.colors.buttonText
-                font.family: Theme.fonts.light
-                font.pixelSize: loadingQuoteFontSize
-            }
-
-            Text {
-                visible: !showLoadingProgress
-                text: L10n.strings.loading.loadingLevel
-
-                font.capitalization: Font.AllUppercase
-                font.pixelSize: loadingLabelFontSize
-                font.family: Theme.fonts.bold
-                color: Theme.colors.highlight
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.right: parent.right
-                anchors.rightMargin: footerMargin
-            }
-
-            Item { id: progressBar
-                visible: showLoadingProgress
-                width: progressBarWidth
-                height: progressBarHeight
-                anchors.bottom: parent.top
-                anchors.right: parent.right
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: Theme.colors.dimmedText
-                }
-
-                Rectangle {
-                    width: progressBar.width * loadPercent
-                    height: parent.height
-                    color: Theme.colors.highlight
-                }
-            }
-
-            Text {
-                visible: showLoadingProgress
-                font.family: Theme.fonts.regular
-                anchors.left: progressBar.left
-                anchors.bottom: progressBar.top
-                anchors.bottomMargin: levelNameMarginBottom
-                color: Theme.colors.buttonText
-                font.pixelSize: levelNameFontSize
-                text: levelName
-            }
+            showDetails: footer.showLoadingProgress
+            loadPercent: footer.loadPercent
+            levelName: footer.levelName
+            statusText: footer.loadStatusText
+            downloadFile: footer.downloadFile
+            downloadPercent: footer.downloadPercent
         }
     }
 

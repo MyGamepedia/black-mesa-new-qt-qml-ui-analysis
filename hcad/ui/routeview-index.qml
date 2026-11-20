@@ -1,4 +1,4 @@
-﻿import QtQuick 2.9
+import QtQuick 2.9
 import CrowbarCollective 1.0
 
 RouteView { id: index
@@ -34,7 +34,7 @@ RouteView { id: index
 	
 	Loader {  
 		anchors.fill: parent  
-		active: BlackMesaEngine.isLevelMainMenuBackground()  
+		active: BlackMesaEngine.isLevelMainMenuBackground  
 		source: "component-profile.qml"  
 	}
 
@@ -47,11 +47,11 @@ RouteView { id: index
 			property string resolvedChapterTitle: ""
 	
 			Component.onCompleted: {  
-				resolvedChapterTitle = BlackMesaUtils.getChapterTitleFromMapName(BlackMesaEngine.getChapterName());  
+				resolvedChapterTitle = BlackMesaUtils.getChapterTitleFromMapName(BlackMesaEngine.chapterName);  
 			}
 
             Image { id: logo
-                source: "image://game/ui/images/logo.png"
+                source: "image://game/ui/themes/default/images/logo.png"
 
                 width: parent.width
                 height: root.logoDimension
@@ -116,14 +116,8 @@ RouteView { id: index
 
                 CTAButton {
                     objectName: "ui:btn:action[discard]"
-                    text: L10n.strings.buttons.disconnect
-                    onClicked: {
-                        BlackMesaEngine.executeClientCommandUnrestricted("disconnect");
-                        isInGame = false;
-                        appRoot.isInMultiplayerMode = false;
-                        loader.sourceComponent = indexContinue;
-                        index.routeRequest(Routes.index.name);
-                    }
+                    text: L10n.strings.buttons.leaveGame
+                    onClicked: BlackMesaUtils.returnToMainMenu()
                 }
             }
 
@@ -145,7 +139,7 @@ RouteView { id: index
             property int buttonTopMargin: Math.ceil(25 * Theme.heightScale)
 
             Image { id: logo
-                source: "image://game/ui/images/logo-new.png"
+                source: "image://game/ui/themes/default/images/logo-new.png"
 
                 width: parent.width
                 height: root.logoDimension
@@ -178,7 +172,7 @@ RouteView { id: index
             property int childTopMargin: Math.ceil(40 * Theme.heightScale)
 
             Image { id: logo
-                source: "image://game/ui/images/logo.png"
+                source: "image://game/ui/themes/default/images/logo.png"
 
                 width: parent.width
                 height: root.logoDimension
@@ -206,13 +200,7 @@ RouteView { id: index
                 Item {
                     Text { id: saveTypeText
                         text: {
-                            var labels = L10n.strings.labels;
-
-                            switch (lastSave.type) {
-                            case 'auto': return labels.autoSave;
-                            case 'quick': return labels.quickSave;
-                            case 'manual': return labels.manualSave;
-                            }
+                            return lastSave ? BlackMesaUtils.saveTypeLabel(lastSave.type) : "";
                         }
                         font.pixelSize: continueGame.saveTypeFontSize
                         font.capitalization: Font.AllUppercase

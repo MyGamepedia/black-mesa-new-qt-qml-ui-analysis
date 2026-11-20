@@ -1,4 +1,4 @@
-﻿import QtQuick 2.9
+import QtQuick 2.9
 import QtQuick.Controls 2.2
 import CrowbarCollective 1.0
 
@@ -10,7 +10,7 @@ StackView { id: outlet
 
     signal saveGameRequest(string filename)
     signal loadGameRequest(variant savegame)
-    signal loadMapRequest(string filename, string mapname)
+    signal loadMapRequest(string filename, string mapname, string imageSource)
 
     Component.onCompleted: {
         outlet.setRoute(emptyRoute.name)
@@ -33,8 +33,8 @@ StackView { id: outlet
         outlet.loadGameRequest(savegame);
     }
 
-    function _loadMapRequestHandler(filename, mapname) {
-        outlet.loadMapRequest(filename, mapname);
+    function _loadMapRequestHandler(filename, mapname, imageSource) {
+        outlet.loadMapRequest(filename, mapname, imageSource);
     }
 
     function _saveGameRequestHandler(filename) {
@@ -87,6 +87,11 @@ StackView { id: outlet
 
         var route = Routes[newRouteName];
 
+        if (!route) {
+            console.warn("Unknown HCADR menu route:", newRouteName);
+            return;
+        }
+
         if (route.passthrough) {
             route = Routes[route.destination];
             //console.log("setRoute: resolved passthrough route to", route.name);
@@ -102,6 +107,11 @@ StackView { id: outlet
                 ///console.log("setRoute: INTERCEPTED by", currentRoute);
                 return;
             }
+        }
+
+        // A page opened straight from the loading screen must return to the menu.
+        if (route === Routes.back && (outlet.depth < 2 || outlet.get(outlet.depth - 2).routeName === Routes.empty.name)) {
+            route = Routes.index;
         }
 
         // route has an action. execute the action rather than loading the new routeview
@@ -124,6 +134,17 @@ StackView { id: outlet
             outlet[config.fn](route.qmlFile, config.properties, config.operation);
             currentRoute = route;
         }
+
+        if (!outlet.currentItem) {
+            console.warn("Failed to create HCADR menu route:", route.name);
+            return;
+        }
+
+        // Retained pages become current again after Back; connect each page only once.
+        if (outlet.currentItem.isConnectedToRouter) {
+            return;
+        }
+        outlet.currentItem.isConnectedToRouter = true;
 
         // connect the routeRequest signal so that RouteViews can make route requests
         outlet.currentItem.routeRequest.connect(_routeRequestHandler);

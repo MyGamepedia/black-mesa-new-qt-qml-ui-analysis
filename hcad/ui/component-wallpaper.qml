@@ -3,6 +3,8 @@ import CrowbarCollective 1.0
 
 Item { id: wallpaper
     property alias backgroundImageUrl: backgroundImage.source
+    property string loadingImageSource: ""
+    readonly property bool hasLoadingImage: loadingImageSource !== "" && loadingImage.status === Image.Ready
     property bool showImage: true
     property bool showExtras: false
     property bool showSkrim: false
@@ -103,7 +105,10 @@ Item { id: wallpaper
     }
 
     function _getUrl(mapname, widescreen) {
-        var key = _maps[mapname];
+        var key = _maps && _maps[mapname];
+        if (!key || !_files) {
+            return "";
+        }
 
         if (widescreen) {
             key += '_widescreen';
@@ -113,6 +118,7 @@ Item { id: wallpaper
     }
 
     Image { id: backgroundImage
+        visible: !wallpaper.hasLoadingImage
         anchors.fill: parent
         opacity: showImage ? 1.0 : 0.0
 
@@ -120,6 +126,15 @@ Item { id: wallpaper
             enabled: !suppressAnimations
             NumberAnimation { target: backgroundImage; property: "opacity"; duration: 1250 }
         }
+    }
+
+    Image {
+        id: loadingImage
+        objectName: "ui:loading:image"
+        anchors.fill: parent
+        source: wallpaper.loadingImageSource
+        fillMode: Image.PreserveAspectCrop
+        visible: wallpaper.hasLoadingImage && wallpaper.showImage
     }
 
     Rectangle { id: backgroundGradient
@@ -157,7 +172,7 @@ Item { id: wallpaper
         opacity: showExtras ? 1.0 : 0.0
         anchors.fill: parent
         fillMode: Image.PreserveAspectCrop
-        source: "image://game/ui/images/graph-placeholder.png"
+        source: "image://game/ui/themes/default/images/graph-placeholder.png"
 
         Behavior on opacity {
             enabled: !suppressAnimations

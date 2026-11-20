@@ -1,4 +1,4 @@
-﻿pragma Singleton
+pragma Singleton
 
 import QtQuick 2.9
 import CrowbarCollective 1.0
@@ -47,6 +47,7 @@ QtObject {
 
     readonly property QtObject colors: QtObject {
         readonly property color highlight: "#00af00"
+        readonly property color navigationHighlight: highlight
         readonly property color text: "white"
         readonly property color buttonText: "white"
         readonly property color headerText: "white"
@@ -82,32 +83,44 @@ QtObject {
     readonly property QtObject fonts: QtObject {
         readonly property QtObject _loaders: QtObject {
 			readonly property FontLoader firaMonoRegular: FontLoader { 
-				source: "vfs:///ui/fonts/firamono-regular.ttf"
+				source: "vfs:///ui/themes/default/fonts/firamono-regular.ttf"
 			}
 			readonly property FontLoader notoSansLight: FontLoader { 
-				source: "vfs:///ui/fonts/notosans-light.ttf"
+				source: "vfs:///ui/themes/default/fonts/notosans-light.ttf"
 			}
             readonly property FontLoader notoSansBold: FontLoader { 
-				source: "vfs:///ui/fonts/notosans-bold.ttf"
+				source: "vfs:///ui/themes/default/fonts/notosans-bold.ttf"
 			}
             readonly property FontLoader notoSansRegular: FontLoader { 
-				source: "vfs:///ui/fonts/notosans-regular.ttf"
+				source: "vfs:///ui/themes/default/fonts/notosans-regular.ttf"
 			}
             readonly property FontLoader notoSansCJKLight: FontLoader { 
-				source: "vfs:///ui/fonts/notosanscjkjp-light.otf"
+				source: "vfs:///ui/themes/default/fonts/notosanscjkjp-light.otf"
 			}
             readonly property FontLoader notoSansCJKBold: FontLoader { 
-				source: "vfs:///ui/fonts/notosanscjkjp-bold.otf"
+				source: "vfs:///ui/themes/default/fonts/notosanscjkjp-bold.otf"
 			}
             readonly property FontLoader notoSansCJKRegular: FontLoader { 
-				source: "vfs:///ui/fonts/notosanscjkjp-regular.otf"
+				source: "vfs:///ui/themes/default/fonts/notosanscjkjp-regular.otf"
 			}
         }
 
-        readonly property string devConsole: _loaders.firaMonoRegular.name
-        readonly property string light: [_loaders.notoSansLight.name, _loaders.notoSansCJKLight.name].join(", ")
-        readonly property string bold: [_loaders.notoSansBold.name, _loaders.notoSansCJKBold.name].join(", ")
-        readonly property string regular: [_loaders.notoSansRegular.name, _loaders.notoSansCJKRegular.name].join(", ")
+        // Font loaders complete asynchronously. Avoid an empty family during startup.
+        readonly property bool ready: [
+            _loaders.firaMonoRegular, _loaders.notoSansLight, _loaders.notoSansBold,
+            _loaders.notoSansRegular, _loaders.notoSansCJKLight, _loaders.notoSansCJKBold,
+            _loaders.notoSansCJKRegular
+        ].every(function (loader) { return loader.status !== FontLoader.Loading; })
+
+        function _families(names, fallback) {
+            var loaded = ready ? names.filter(function (name) { return name.length > 0; }) : [];
+            return loaded.length ? loaded.join(", ") : fallback;
+        }
+
+        readonly property string devConsole: _families([_loaders.firaMonoRegular.name], "Consolas")
+        readonly property string light: _families([_loaders.notoSansLight.name, _loaders.notoSansCJKLight.name], "Segoe UI")
+        readonly property string bold: _families([_loaders.notoSansBold.name, _loaders.notoSansCJKBold.name], "Segoe UI")
+        readonly property string regular: _families([_loaders.notoSansRegular.name, _loaders.notoSansCJKRegular.name], "Segoe UI")
     }
 
     readonly property QtObject devConsole: QtObject {
@@ -115,6 +128,10 @@ QtObject {
             readonly property color background: "#d0202020"
             readonly property color message: "lightgray"
             readonly property color inputText: "#ffd0d0d0";
+            readonly property color suggestionsBackground: "#f0181818"
+            readonly property color suggestionsBorder: "#40ffffff"
+            readonly property color suggestionsHighlight: "#5000af00"
+            readonly property color suggestionValue: "#ff808080"
         }
     }
 }

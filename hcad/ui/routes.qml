@@ -1,4 +1,4 @@
-﻿pragma Singleton
+pragma Singleton
 
 import QtQuick 2.9
 import CrowbarCollective 1.0
@@ -37,6 +37,20 @@ Item {
         path: "savebeforequit"
         alert: true
         qmlFile: "routeview-savebeforequit.qml"
+    }
+
+    readonly property Route backtoblackmesa: Route {
+        name: "backtoblackmesa"
+        path: "backtoblackmesa"
+        alert: true
+        qmlFile: "routeview-backtoblackmesa.qml"
+    }
+
+    readonly property Route savebeforeblackmesa: Route {
+        name: "savebeforeblackmesa"
+        path: "savebeforeblackmesa"
+        alert: true
+        qmlFile: "routeview-savebeforeblackmesa.qml"
     }
 
     // campaign routes
@@ -172,6 +186,13 @@ Item {
         path: "steamworkshop.addons"
         qmlFile: "routeview-addons.qml"
         rank: 5.1
+    }
+
+    readonly property Route subscribed: Route {
+        name: "subscribed"
+        path: "steamworkshop.subscribed"
+        qmlFile: "routeview-subscribed.qml"
+        rank: 5.2
     }
 
     readonly property Route browse: Route {

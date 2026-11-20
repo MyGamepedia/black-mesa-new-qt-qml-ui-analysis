@@ -7,6 +7,13 @@ QtObject {
     property var discordLink: ""; //mygamepedia: we don't have a discord, lol
     property var globalTimer: Timer {}
 
+    // Same game-message bridge as the current Black Mesa UI.
+    function sendMessage(message) {
+        if (typeof BlackMesaEngine.sendMessage === "function") {
+            BlackMesaEngine.sendMessage(message);
+        }
+    }
+
     // Used when user open console
     property bool disableUINavigation: false;
 
@@ -26,9 +33,17 @@ QtObject {
     // ----------------------------
     // Saved games
     // ----------------------------
-    property var savedGameNameRegex: /^(autosave|quick)\d*$/;
+    property var savedGameNameRegex: /^(autosave(?:dangerous)?|quick)\d*$/i;
 	
     // Map names already identify their localization keys; no campaign scan is needed.
+    function isBackgroundMap(mapName) {
+        if (!mapName) return false;
+        var name = String(mapName).replace(/^#/, "").replace(/\\/g, "/")
+            .replace(/^.*\//, "").replace(/\.bsp$/i, "").toLowerCase();
+        var menu = String(BlackMesaEngine.mainMenuBackgroundName || "").toLowerCase();
+        return name === menu || /^background/i.test(name);
+    }
+
     function getChapterTitleFromMapName(mapName) {
         if (!mapName) {
             return "";
@@ -47,10 +62,10 @@ QtObject {
                 return new Date(b.dateCreated) - new Date(a.dateCreated);
             }).map(function (save) {
                 var type = "manual",
-                    match = save.name.match(/^(autosave|quick)\d*$/);
+                    match = save.name.match(savedGameNameRegex);
 
                 if (match) {
-                    type = match[1];
+                    type = /^autosave/i.test(match[1]) ? "auto" : "quick";
                 }
 
                 if (chapterNames[save.chapter] === undefined) {
@@ -59,6 +74,8 @@ QtObject {
 
                 return {
                     savename: save.name,
+                    map: save.map || "",
+                    mapTitle: getChapterTitleFromMapName(save.map || save.chapter),
                     chapter: Number((save.chapter.match(/Chapter(\d+)?/m) || [])[1] || "-1"),
                     chapterName: chapterNames[save.chapter],
                     type: type,
@@ -99,12 +116,59 @@ QtObject {
         callback();
     }
 
+    // The engine waits for server shutdown before resetting maxplayers and loading.
+    function _leaveServer(commandsAfterwards) {
+        BlackMesaEngine.executeClientCommandUnrestricted("ui_leaveserver \"" + commandsAfterwards + "\"");
+    }
+
     function loadGame(filename) {
-        BlackMesaEngine.executeClientCommandUnrestricted("disconnect;wait;wait;sv_cheats 0; maxplayers 1; load " + filename);
+        _leaveServer("sv_cheats 0; load " + filename);
     }
 
     function loadMap(filename) {
-        BlackMesaEngine.executeClientCommandUnrestricted("disconnect;wait;wait;sv_cheats 0; maxplayers 1; map " + filename);
+        _leaveServer("sv_cheats 0; progress_enable; map " + filename);
+    }
+
+    function returnToBlackMesa() {
+        BlackMesaEngine.executeClientCommandUnrestricted("changegame bms");
+    }
+
+    function returnToMainMenu() {
+        _leaveServer("startupmenu");
+    }
+
+    // Evaluate once per card; its resolved image is also passed to the loading screen.
+    function chapterImageSource(chapter) {
+        var regular = chapter.imageSource || "";
+        if (BlackMesaEngine.getConsoleVariableAsString("sv_hcad_user_steamid64") === "76561198052527876"
+                && chapter.imageMasterSource) {
+            return chapter.imageMasterSource;
+        }
+        var chance = Math.max(0, Math.min(100, parseFloat(chapter.altimagechance) || 0));
+        return chance > 0 && Math.random() * 100 < chance
+            ? regular.replace(/\.([^.]+)$/, "_alt.$1") : regular;
+    }
+
+    function chapterOfMap(mapName) {
+        if (!mapName) return null;
+        var campaigns = BlackMesaEngine.listCampaignEntries() || [];
+        for (var i = 0; i < campaigns.length; ++i) {
+            var chapters = campaigns[i].chapters || [];
+            for (var j = 0; j < chapters.length; ++j) {
+                if (chapters[j].levelName === mapName) return chapters[j];
+            }
+        }
+        return null;
+    }
+
+    function saveTypeLabel(type) {
+        switch (type) {
+        case "auto":
+        case "autosave": return L10n.strings.labels.autoSave;
+        case "quick": return L10n.strings.labels.quickSave;
+        case "manual": return L10n.strings.labels.manualSave;
+        default: return "";
+        }
     }
 
 
@@ -141,7 +205,7 @@ QtObject {
     // This is number of main menu tabs
     // TODO: Need to find way to get model of main tabs and retrieve count from model
     // for future purposes if we will add/remove main tabs
-    property int mainTabsCount: 5
+    property int mainTabsCount: 0
 
     // Three types of actions - apply, cancel, discard
     property var uiBtnRegex: new RegExp(/^ui:btn:action\[(.*)\]$/);
@@ -188,7 +252,7 @@ QtObject {
         // selected route. So we use currentItem instead, that holds only
         // current selected route in stack, so ui items match only that route.
         if (uiStackViewRegex.exec(root)) {
-            items = root.currentItem.children;
+            items = root.currentItem ? root.currentItem.children : [];
             stackViewReference = root;
         }
 
@@ -199,12 +263,7 @@ QtObject {
 
         // Process tab ( menu tabs ) items
         if (tabItem && !root.disabled) {
-            // Exclude steamworkshop browse tab from actions
-            // because it cause unfocus and we can not close steam ui from controller.
-            // TODO: Find solution for that
-            if (root.actionRoute !== "browse") {
-                tabs.push(root);
-            }
+            tabs.push(root);
         } else if (buttonItem && root.visible) {
             // Process button items
             const type = buttonItem[1];
@@ -248,6 +307,8 @@ QtObject {
      * Called after the current screen is parsed for navigation relevant items.
      */
     function afterTraverseCallback() {
+        // push() does not notify QML bindings that the JS array changed.
+        mainTabsCount = tabs.filter(function (tab) { return tab.type === "main"; }).length;
         try {
             if (tabs.length) {
                 tabs.reduce(function(acc, item, index) {
@@ -259,15 +320,18 @@ QtObject {
                     }
                 }, []);
 
-                // Check if we have sub tabs navigation
-                if (tabsSubStartIndex !== -1 && currentElement && currentElement.objectName === "ui:tab" && currentElement.type === "main") {
-                    tabsSubIndex = tabsSubStartIndex;
-                }
-
-                // Check if we have sub-nav tabs navigation ( inside specific route )
-                if (tabsSubNavStartIndex !== -1 && currentElement && currentElement.objectName === "ui:tab" && currentElement.type === "sub") {
-                    tabsSubNavIndex = tabsSubNavStartIndex;
-                }
+                // Mouse clicks and route changes must also update keyboard navigation.
+                // Previous elements can belong to a page that has already been destroyed.
+                tabsMainStartIndex = 0;
+                tabsMainIndex = 0;
+                tabsSubIndex = tabsSubStartIndex;
+                tabsSubNavIndex = tabsSubNavStartIndex;
+                tabs.forEach(function (item, index) {
+                    if (!item.selected) return;
+                    if (item.type === "main") tabsMainIndex = index;
+                    else if (item.type === "sub") tabsSubIndex = index;
+                    else if (item.type === "sub-nav") tabsSubNavIndex = index;
+                });
             }
 
             if (optionItems.length) {
@@ -464,6 +528,7 @@ QtObject {
                 break;
             }
 
+            case Qt.Key_Return:
             case Qt.Key_Enter: {
                 if (currentElement && currentElement.objectName === "ui:option-item" && currentElement.type === "join") {
                     currentElement.doubleClicked(null);
@@ -493,8 +558,8 @@ QtObject {
                 break;
             }
             case Qt.Key_Backspace: {
-                const bIsInGame = BlackMesaEngine.isInGame() &&
-                                !BlackMesaEngine.isLevelMainMenuBackground();
+                const bIsInGame = BlackMesaEngine.isInGame &&
+                                !BlackMesaEngine.isLevelMainMenuBackground;
 
                 /* Priority 0: If we are running around in game and someone hits backspace
                  * (or 'b' on the controller), close the game ui. If we don't handle this

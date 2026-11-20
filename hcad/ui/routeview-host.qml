@@ -1,4 +1,4 @@
-﻿import QtQuick 2.9
+import QtQuick 2.9
 import QtQuick.Controls 2.2
 import QtQuick.Layouts 1.2
 import CrowbarCollective 1.0
@@ -219,7 +219,7 @@ RouteView {
                 running: false
                 repeat: true
                 onTriggered: {
-                    if (!BlackMesaEngine.isInGame()) {
+                    if (!BlackMesaEngine.isInGame) {
                         BlackMesaEngine.setConsoleVariableAsString("hostname", serverNameModel.value)
 
                         BlackMesaEngine.setConsoleVariableAsInt("mp_timelimit", timeLimitModel.value * 60)

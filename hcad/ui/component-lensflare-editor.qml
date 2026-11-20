@@ -71,9 +71,9 @@ Item { id: editorRoot
 			BlackMesaEngine.grabInputForGameUI();  
 		}  
 		state = "opened";  
-		if (BlackMesaEngine.getMaxClients() < 2  
-				&& !BlackMesaEngine.isLevelMainMenuBackground()  
-				&& BlackMesaEngine.isInGame()) {  
+		if (BlackMesaEngine.maxClients < 2  
+				&& !BlackMesaEngine.isLevelMainMenuBackground  
+				&& BlackMesaEngine.isInGame) {  
 			BlackMesaEngine.executeClientCommandUnrestricted("unpause nomsg");  
 		}
 		flaresOverlay.beginFlareUpdate();

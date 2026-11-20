@@ -59,7 +59,7 @@ RouteView {
 		target: BlackMesaEngine
 		onMatchmakingServerResponded: {
 
-			if ( serverEntry.steamApplicationId === BlackMesaEngine.getSteamApplicationId() && serverEntry.gameDirectory === "bms" ) {
+			if ( serverEntry.steamApplicationId === BlackMesaEngine.steamApplicationId && serverEntry.gameDirectory === "bms" ) {
 				// console.log(JSON.stringify(serverEntry.connectionAddressString))
 
 				if ( stepServerList === 1 ) { // if currently searching LAN
@@ -134,7 +134,7 @@ RouteView {
                 width: 32*Theme.heightScale
                 height: 32*Theme.heightScale
                 visible: stepServerList !== 2
-                source: "image://game/ui/images/Rolling-1s-200px.png"
+                source: "image://game/ui/themes/default/images/rolling-1s-200px.png"
 
                 RotationAnimation on rotation {
                     loops: Animation.Infinite

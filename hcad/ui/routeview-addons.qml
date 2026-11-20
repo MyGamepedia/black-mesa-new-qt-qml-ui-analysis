@@ -49,7 +49,8 @@ RouteView {
                 newGame.loadMapRequest(
                             currentlySelectedCampaign.chapters[0].levelName,
                             BlackMesaEngine.getLocalizedString(
-                                currentlySelectedCampaign.chapters[0].title))
+                                currentlySelectedCampaign.chapters[0].title),
+                            BlackMesaUtils.chapterImageSource(currentlySelectedCampaign.chapters[0]))
             }
         }
 
@@ -82,11 +83,11 @@ RouteView {
 
                 isLocked: false
 
-                thumbnailUrl: model.imageSource
+                thumbnailUrl: BlackMesaUtils.chapterImageSource(model)
                 chapterName: localizedTitle
                 chapterNumber: (index + 1)
 
-                onSelected: newGame.loadMapRequest(model.levelName, localizedTitle)
+                onSelected: newGame.loadMapRequest(model.levelName, localizedTitle, thumbnailUrl)
                 onSelectedWithDoubleClick: selected()
 
                 type: BlackMesaEngine.getLocalizedString("#GameUI_Chapter")

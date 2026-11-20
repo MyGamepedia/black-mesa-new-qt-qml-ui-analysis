@@ -45,6 +45,7 @@ QtObject {
             map['+lookdown'] = labels.lookDown;
             map['+left'] = labels.turnLeft;
             map['+right'] = labels.turnRight;
+            map['echo ^@#!_lensflareeditor'] = BlackMesaEngine.getLocalizedString('#QTUI_Option_Binding_LensFlareEditor');
 
             //map['chooseteam'] = labels.chooseTeam;
             //map['+voicerecord'] = labels.voiceChat;

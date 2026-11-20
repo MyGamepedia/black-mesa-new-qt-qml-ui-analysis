@@ -1,4 +1,4 @@
-﻿import QtQuick 2.9
+import QtQuick 2.9
 import CrowbarCollective 1.0
 
 RouteView { id: videoOptionsView
@@ -476,8 +476,8 @@ RouteView { id: videoOptionsView
             }
 
             function video_displayMode() {
-                var wndMode = BlackMesaEngine.isWindowedMode();
-                var noBorder = BlackMesaEngine.isWindowedBorderlessMode();
+                var wndMode = BlackMesaEngine.isWindowedMode;
+                var noBorder = BlackMesaEngine.isWindowedBorderlessMode;
                 if ( !wndMode ) {
                     return "0";
                 }
@@ -699,6 +699,50 @@ RouteView { id: videoOptionsView
                         { label: values.on, value: "1" }
                     ],
                     description_main: labels.video_desc_help_VERTICALSYNC
+                });
+
+                append({
+                    label: labels.video_occlusionTracker,
+                    type: "select",
+                    valueType: "int",
+                    value: "",
+                    key: "video_occlusionTracker",
+                    cvar: "r_occlusion_tracker_enabled",
+                    options: [
+                        { label: values.off, value: "0" },
+                        { label: values.on, value: "1" }
+                    ],
+                    description_main: labels.video_desc_help_OcclusionTracker
+                });
+
+                append({
+                    label: labels.video_occlusionTrackerShadowView,
+                    type: "select",
+                    valueType: "int",
+                    value: "",
+                    key: "video_occlusionTrackerShadowView",
+                    cvar: "r_occlusion_tracker_shadowdepthview_enabled",
+                    options: [
+                        { label: values.off, value: "0" },
+                        { label: values.on, value: "1" }
+                    ],
+                    description_main: labels.video_desc_help_OcclusionTrackerShadowView
+                });
+
+                append({
+                    label: labels.video_multiCoreRendering,
+                    type: "select",
+                    valueType: "int",
+                    value: "",
+                    key: "video_multiCoreRendering",
+                    cvar: "mat_queue_mode",
+                    options: [
+                        { label: values.multiCoreRenderingAuto, value: "-1" },
+                        { label: values.multiCoreRenderingSingle, value: "0" },
+                        { label: values.multiCoreRenderingMultithreaded, value: "1" },
+                        { label: values.multiCoreRenderingAsynchronous, value: "2" }
+                    ],
+                    description_main: labels.video_desc_help_MultiCoreRendering
                 });
 
                 append({
@@ -1283,7 +1327,7 @@ RouteView { id: videoOptionsView
 
         Image { id: warningHeaderSign
             visible: headerWarningVisibility
-            source: "image://game/ui/images/warning.png"
+            source: "image://game/ui/themes/default/images/warning.png"
             height: Math.ceil(40 * Theme.heightScale)
             width: Math.ceil(40 * Theme.heightScale)
             anchors.right: parent.right

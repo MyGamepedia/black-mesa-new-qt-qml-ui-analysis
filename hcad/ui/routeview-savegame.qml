@@ -52,13 +52,13 @@ RouteView { id: saveGame
                     saveType: "",
                     savename: "",
                     chapterName: newSaveText,
-                    thumbnailUrl: "image://game/ui/images/newSaveThumbnail.png",
+                    thumbnailUrl: "image://game/ui/themes/default/images/newsavethumbnail.png",
                     buttonText: createSaveButtonText,
                     buttonType: "cta"
                 });
 
                 data.forEach(function (save) {
-                    if (!save.savename.match(/^(autosave|quick)\d*$/)) {
+                    if (save.type === "manual") {
                         append({
                             savename: save.savename,
                             chapterName: save.chapterName,

@@ -38,8 +38,8 @@ QtObject {
 
     function stopAmbient() {
         if (ambientId && BlackMesaEngine.isSoundStillPlaying(ambientId)) {
-            BlackMesaEngine.stopSoundById(ambiendId);
-            ambientId = null;
+            BlackMesaEngine.stopSoundById(ambientId);
         }
+        ambientId = 0;
     }
 }

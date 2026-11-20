@@ -70,7 +70,7 @@ MouseArea { id: carouselButton
         height: Math.ceil(sourceSize.height * Theme.widthScale)
         width: Math.ceil(sourceSize.width * Theme.widthScale)
 
-        source: direction === "left" ? "image://game/ui/images/chevron-left.png" : "image://game/ui/images/chevron-right.png"
+        source: direction === "left" ? "image://game/ui/themes/default/images/chevron-left.png" : "image://game/ui/themes/default/images/chevron-right.png"
         anchors.centerIn: parent
         fillMode: Image.PreserveAspectFit
     }

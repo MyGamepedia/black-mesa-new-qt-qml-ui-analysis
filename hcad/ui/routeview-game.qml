@@ -104,6 +104,20 @@ RouteView {
                 });
 
                 append({
+                    label: labels.game_puzzleDifficulty,
+                    type: "select",
+                    valueType: "int",
+                    value: "",
+                    key: "game_puzzleDifficulty",
+                    cvar: "skill_puzzle",
+                    options: [
+                        { label: values.puzzleEasy, value: "1" },
+                        { label: values.puzzleNormal, value: "2" },
+                        { label: values.puzzleHard, value: "3" }
+                    ]
+                });
+
+                append({
                     label: labels.game_alwaysRun,
                     type: "select",
                     valueType: "int",
@@ -170,6 +184,19 @@ RouteView {
                 });
 
                 append({
+                    label: labels.game_ironSightSticky,
+                    type: "select",
+                    valueType: "int",
+                    value: "",
+                    key: "game_ironSightSticky",
+                    cvar: "cl_ironsight_sticky",
+                    options: [
+                        { label: values.no, value: "0" },
+                        { label: values.yes, value: "1" }
+                    ]
+                });
+
+                append({
                     label: labels.game_autoCrouchJump,
                     type: "select",
                     valueType: "int",
@@ -192,6 +219,19 @@ RouteView {
                     options: [
                          { label: values.no, value: "0" },
                          { label: values.yes, value: "1" }
+                    ]
+                });
+
+                append({
+                    label: labels.game_houndeyeTinnitus,
+                    type: "select",
+                    valueType: "int",
+                    value: "",
+                    key: "game_houndeyeTinnitus",
+                    cvar: "sv_houndeye_tinnitus",
+                    options: [
+                        { label: values.no, value: "0" },
+                        { label: values.yes, value: "1" }
                     ]
                 });
 

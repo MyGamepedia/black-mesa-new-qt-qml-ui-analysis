@@ -12,7 +12,8 @@ BindingList {
         InputBindingsManager.getBindingComponentConfig('+lookup'),
         InputBindingsManager.getBindingComponentConfig('+lookdown'),
         InputBindingsManager.getBindingComponentConfig('+left'),
-        InputBindingsManager.getBindingComponentConfig('+right')
+        InputBindingsManager.getBindingComponentConfig('+right'),
+        InputBindingsManager.getBindingComponentConfig('echo ^@#!_lensflareeditor')
     ]
 }
 

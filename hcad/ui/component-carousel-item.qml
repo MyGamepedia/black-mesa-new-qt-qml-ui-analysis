@@ -8,7 +8,7 @@ Item { id: carouselItem
 
     // data-based properties that should really be on some data object
     property string chapterName: "DEFAULT CHAPTER NAME"
-    property string thumbnailUrl: "image://game/ui/images/background-reception.png"
+    property string thumbnailUrl: "image://game/ui/themes/default/images/newsavethumbnail.png"
     property string buttonText: "DEFAULT BUTTON TEXT"
     property string buttonTextSecondary: "DEFAULT BUTTON TEXT"
     property string buttonType: "cta"
@@ -97,7 +97,7 @@ Item { id: carouselItem
 
                 visible: isLocked
                 anchors.centerIn: parent
-                source: "image://game/ui/images/lock.png"
+                source: "image://game/ui/themes/default/images/lock.png"
 
                 opacity: 0.0
                 asynchronous: true
@@ -145,8 +145,7 @@ Item { id: carouselItem
                 PropertyChanges { target: background; opacity: 0 }
                 PropertyChanges { target: loader; opacity: 0 }
                 PropertyChanges { target: loaderSecondary; opacity: 0 }
-                PropertyChanges { target: textComponentLoader; opacity: 1 }
-                PropertyChanges { target: textComponentLoader.item; opacity: 0.70 }
+                PropertyChanges { target: textComponentLoader; opacity: 0.70 }
                 PropertyChanges { target: thumbnailSkrim; opacity: 0.7 }
             },
             State {
@@ -156,7 +155,6 @@ Item { id: carouselItem
                 PropertyChanges { target: loader; opacity: 1 }
                 PropertyChanges { target: loaderSecondary; opacity: 1 }
                 PropertyChanges { target: textComponentLoader; opacity: 1}
-                PropertyChanges { target: textComponentLoader.item; opacity: 1 }
                 PropertyChanges { target: thumbnailSkrim; opacity: 0 }
                 StateChangeScript {
                     script: { Sound.playEffect(carouselItem.focusedSoundPath); }

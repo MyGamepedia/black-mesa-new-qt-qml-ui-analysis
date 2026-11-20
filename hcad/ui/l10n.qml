@@ -1,4 +1,4 @@
-﻿pragma Singleton
+pragma Singleton
 
 import QtQuick 2.9
 import CrowbarCollective 1.0
@@ -10,11 +10,50 @@ QtObject {
 		if (!key)
 			return key;
 
-		return BlackMesaEngine.getLocalizedString(key);  
+		var value = BlackMesaEngine.getLocalizedString(key);
+        if (value && value.replace(/^#/, "") !== key.replace(/^#/, ""))
+            return value;
+
+        // Legacy labels absent from the current game's localization files.
+        // Keep custom translations when provided, otherwise use existing equivalent tokens.
+        var aliases = {
+            "#QTUI_Header_Options_Input": "#QTUI_Menu_Options_Input",
+            "#QTUI_Header_Options_Input_Mouse": "#QTUI_Header_Options_Mouse",
+            "#QTUI_Option_Mouse_RawInput": "#GameUI_MouseRaw",
+            "#QTUI_Option_Mouse_AccelerationSwitch": "#QTUI_Option_Mouse_Acceleration",
+            "#QTUI_Menu_Navigation_Select": "#GameUI_Select",
+            "#QTUI_Menu_Navigation_Discard": "#QTUI_Buttons_Back"
+        };
+        if (aliases[key])
+            return BlackMesaEngine.getLocalizedString(aliases[key]);
+
+        return value;
 	}
 
     function refreshStrings() {
         strings = _getStringMap();
+    }
+
+    function loadingTips() {
+        function isTip(text) {
+            return text && text.charAt(0) !== "#"
+                && !/^(loading|загрузка|завантаження)[.\s…]*$/i.test(text);
+        }
+        var tips = Object.keys(strings.loading.quotes).map(function (key) {
+            return strings.loading.quotes[key];
+        }).filter(isTip);
+        // Some HCADR translations still have "Loading..." in every advice token.
+        // Read this mod's original English advice instead of displaying placeholders.
+        if (!tips.length) {
+            var source = BlackMesaEngine.readAllText("resource/crowbarcollective_english.txt", "GAME").replace(/\u0000/g, "");
+            var pattern = /"QTUI_Loading_(?:Level|Quote\d+)"\s*"((?:[^"\\]|\\.)*)"/g;
+            var match;
+            while ((match = pattern.exec(source)) !== null) {
+                var text = match[1].replace(/\\n/g, "\n").replace(/\\"/g, '"');
+                if (isTip(text)) tips.push(text);
+            }
+        }
+        return tips.filter(function (text, index, list) { return list.indexOf(text) === index; });
     }
 
     function _getStringMap() {
@@ -43,14 +82,15 @@ QtObject {
             }),
 
             loading: Object.freeze({
-                loadingLevel: getString("#QTUI_Loading_Level"),
+                loadingLevel: getString("#QTUI_Loading_Loading"),
 
                 quotes: Object.freeze({
                     quote01: getString("#QTUI_Loading_Quote01"),
                     quote02: getString("#QTUI_Loading_Quote02"),
                     quote03: getString("#QTUI_Loading_Quote03"),
                     quote04: getString("#QTUI_Loading_Quote04"),
-                    quote05: getString("#QTUI_Loading_Quote05")
+                    quote05: getString("#QTUI_Loading_Quote05"),
+                    quote06: getString("#QTUI_Loading_Level")
                 })
             }),
 
@@ -79,6 +119,7 @@ QtObject {
                 confirm: getString("#QTUI_Buttons_Confirm"),
                 applyChanges: getString("#QTUI_Buttons_ApplyChanges"),
                 quit: getString("#QTUI_Buttons_Quit"),
+                backToBlackMesa: getString("#QTUI_Buttons_BackToBlackMesa"),
                 resume: getString("#QTUI_Buttons_Resume"),
                 startGame: getString("#QTUI_Buttons_StartGame"),
                 discard: getString("#QTUI_Buttons_Discard"),
@@ -91,6 +132,7 @@ QtObject {
                 save: getString("#QTUI_Buttons_Save"),
                 dontSave: getString("#QTUI_Buttons_DontSave"),
                 disconnect: getString("#QTUI_Buttons_Disconnect"),
+                leaveGame: getString("#QTUI_Buttons_LeaveGame"),
 
                 resetAllDefaults: getString("#QTUI_Buttons_ResetAllDefaults"),
                 editBinding: getString("#QTUI_Buttons_EditBinding"),
@@ -125,6 +167,13 @@ QtObject {
                 campaigns: getString("#QTUI_Menu_Workshop_Campaigns"),
                 addons: getString("#QTUI_Menu_Workshop_Addons"),
                 installed: getString("#QTUI_Menu_Workshop_Installed"),
+                addonsTitle: getString("#QTUI_Menu_Addons"),
+                subscribed: getString("#QTUI_WorkshopEntry_Subscribed"),
+                subscribedEmpty: getString("#QTUI_WorkshopList_NoContent"),
+                mounted: getString("#QTUI_WorkshopEntry_Mounted"),
+                notMounted: getString("#QTUI_WorkshopEntry_NotMounted"),
+                details: getString("#QTUI_Details"),
+                unsubscribeNotice: getString("#QTUI_WorkshopList_Info"),
                 browse: getString("#QTUI_Menu_Workshop_Browse")
             }),
 
@@ -136,10 +185,12 @@ QtObject {
                 audioOptions: getString("#QTUI_Header_Options_Audio"),
                 inputOptions: getString("#QTUI_Header_Options_Input"),
                 mouseOptions: getString("#QTUI_Header_Options_Input_Mouse"),
-                controllerOptions: getString("#QTUI_Header_Options_Input_Controller"),
+                controllerOptions: getString("#QTUI_Controller"),
                 bindings: getString("#QTUI_Header_Options_Bindings"),
                 quit: getString("#QTUI_Header_Quit"),
                 saveBeforeQuit: getString("#QTUI_Header_SaveBeforeQuit"),
+                backToBlackMesa: getString("#QTUI_Buttons_BackToBlackMesa_Header"),
+                saveBeforeBlackMesa: getString("#QTUI_Buttons_BackToBlackMesa_HeaderSave"),
                 unsavedWarning: getString("#QTUI_Header_UnsavedChangesWarning"),
                 resetAllDefaultsWarning: getString("#QTUI_Header_ResetAllDefaultsWarning"),
                 overwriteSaveConfirmation: getString("#QTUI_Header_OverwriteSaveConfirmation"),
@@ -156,6 +207,8 @@ QtObject {
                 bindingInstructions: getString("#QTUI_Messages_BindingInstructions"),
                 confirmBindingOverwrite: getString("#QTUI_Messages_ConfirmBindingOverwrite"),
                 saveBeforeQuit: getString("#QTUI_Messages_SaveBeforeQuit"),
+                backToBlackMesa: getString("#QTUI_Buttons_BackToBlackMesa_Desc"),
+                saveBeforeBlackMesa: getString("#QTUI_Buttons_BackToBlackMesa_DescSave"),
 				video_hdPackWarningTitle: getString("#QTUI_Option_Video_HdPack_WarningTitle")
             }),
 
@@ -224,6 +277,9 @@ QtObject {
                 }),
 
                 labels: Object.freeze({
+                    game_puzzleDifficulty: getString("#QTUI_Option_Game_Puzzle"),
+                    game_ironSightSticky: getString("#QTUI_Option_Game_IronSightSticky"),
+                    game_houndeyeTinnitus: getString("#QTUI_Option_Game_HoundeyeTinnitus"),
                     game_difficulty: getString("#QTUI_Option_Game_Difficulty"),
                     game_alwaysRun: getString("#QTUI_Option_Game_AlwaysRun"),
                     game_viewRoll: getString("#QTUI_Option_Game_ViewRoll"),
@@ -242,6 +298,11 @@ QtObject {
                     video_displayMode: getString("#QTUI_Option_Video_DisplayMode"),
                     video_fov: getString("#QTUI_Option_Video_FOV"),
                     video_vsync: getString("#QTUI_Option_Video_Vsync"),
+                    video_occlusionTracker: getString("#QTUI_Option_Video_OcclusionTracker"),
+                    video_occlusionTrackerShadowView: getString("#QTUI_Option_Video_OcclusionTrackerShadowView"),
+                    video_desc_help_OcclusionTracker: getString("#QTUI_Option_Video_Desc_Help_OcclusionTracker"),
+                    video_desc_help_OcclusionTrackerShadowView: getString("#QTUI_Option_Video_Desc_Help_OcclusionTrackerShadowView"),
+                    video_multiCoreRendering: getString("#QTUI_Option_Video_MultiCoreRendering"),
                     video_quality: getString("#QTUI_Option_Video_Quality"),
                     video_modelDetail: getString("#QTUI_Option_Video_ModelDetail"),
                     video_textureDetail: getString("#QTUI_Option_Video_TextureDetail"),
@@ -275,6 +336,7 @@ QtObject {
                     video_desc_help_DISPLAYMODE: getString("#QTUI_Option_Video_Desc_Help_DISPLAYMODE"),
                     video_desc_help_FIELDOFVIEW: getString("#QTUI_Option_Video_Desc_Help_FIELDOFVIEW"),
                     video_desc_help_VERTICALSYNC: getString("#QTUI_Option_Video_Desc_Help_VERTICALSYNC"),
+                    video_desc_help_MultiCoreRendering: getString("#QTUI_Option_Video_Desc_Help_MultiCoreRendering"),
                     video_desc_help_LENSFLARE: getString("#QTUI_Option_Video_Desc_Help_LENSFLARE"),
                     video_desc_help_CHROMATICABBREVIATION: getString("#QTUI_Option_Video_Desc_Help_CHROMATICABBREVIATION"),
                     video_desc_help_RADIOACTIVENOISESHADER: getString("#QTUI_Option_Video_Desc_Help_RADIOACTIVENOISESHADER"),
@@ -318,10 +380,10 @@ QtObject {
                     controller_enabled: getString("#QTUI_Option_Controller_Enabled"),
                     controller_rumble: getString("#QTUI_Option_Controller_Rumble"),
                     controller_invert: getString("#QTUI_Option_Controller_Invert"),
-                    controller_lookVerticalSensitivity: getString("#QTUI_Option_Controller_LookVerticalSensitivity"),
-                    controller_lookHorizontalSensitivity: getString("#QTUI_Option_Controller_LookHorizontalSensitivity"),
-                    controller_gyroVerticalSensitivity: getString("#QTUI_Option_Controller_GyroVerticalSensitivity"),
-                    controller_gyroHorizontalSensitivity: getString("#QTUI_Option_Controller_GyroHorizontalSensitivity"),
+                    controller_lookVerticalSensitivity: getString("#QTUI_VerSen"),
+                    controller_lookHorizontalSensitivity: getString("#QTUI_HorSen"),
+                    controller_gyroVerticalSensitivity: getString("#QTUI_GyroVerSen"),
+                    controller_gyroHorizontalSensitivity: getString("#QTUI_GyroHorSen"),
 
                     mouse_invert: getString("#QTUI_Option_Mouse_Invert"),
                     mouse_raw: getString("#QTUI_Option_Mouse_RawInput"),
@@ -343,6 +405,11 @@ QtObject {
                     on: getString("#QTUI_Option_On"),
                     off: getString("#QTUI_Option_Off"),
 
+                    multiCoreRenderingAuto: getString("#QTUI_Option_Video_MultiCoreRendering_Auto"),
+                    multiCoreRenderingSingle: getString("#QTUI_Option_Video_MultiCoreRendering_Single"),
+                    multiCoreRenderingMultithreaded: getString("#QTUI_Option_Video_MultiCoreRendering_Multithreaded"),
+                    multiCoreRenderingAsynchronous: getString("#QTUI_Option_Video_MultiCoreRendering_Asynchronous"),
+
                     qualityPotato: getString("#QTUI_Option_Quality_Potato"),
                     qualityLow: getString("#QTUI_Option_Quality_Low"),
                     qualityMedium: getString("#QTUI_Option_Quality_Medium"),
@@ -352,6 +419,10 @@ QtObject {
                     qualityInsane2: getString("#QTUI_Option_Quality_Insane2"),
                     qualityCustom: getString("#QTUI_Option_Quality_Custom"),
 
+					
+                    puzzleEasy: getString("#QTUI_Option_Game_Puzzle_Easy"),
+                    puzzleNormal: getString("#QTUI_Option_Game_Puzzle_Normal"),
+                    puzzleHard: getString("#QTUI_Option_Game_Puzzle_Hard"),
                     difficultyEasy: getString("#QTUI_Option_Game_Difficulty_Easy"),
                     difficultyNormal: getString("#QTUI_Option_Game_Difficulty_Normal"),
                     difficultyHard: getString("#QTUI_Option_Game_Difficulty_Hard"),
@@ -425,8 +496,8 @@ QtObject {
             navigation: Object.freeze({
                 select: getString("#QTUI_Menu_Navigation_Select"),
                 discard: getString("#QTUI_Menu_Navigation_Discard"),
-                options: getString("#QTUI_Menu_Navigation_Options"),
-                change_tabs: getString("#QTUI_Menu_Navigation_Tabs"),
+                options: getString("#QTUI_Options"),
+                change_tabs: getString("#QTUI_Tabs"),
             })
         });
     }

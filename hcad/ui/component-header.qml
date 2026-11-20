@@ -1,4 +1,4 @@
-﻿import QtQuick 2.9
+import QtQuick 2.9
 import CrowbarCollective 1.0
 
 Item { id: header
@@ -11,6 +11,13 @@ Item { id: header
     property bool hide: true
     property bool suppressAnimations: false
     property bool isInGame: false
+
+    // All top-level buttons share the widest translated label's width.
+    readonly property int mainButtonWidth: Math.ceil(Math.max(campaignWidth.width,
+        optionsWidth.width, addonsWidth.width) + 40 * Theme.heightScale)
+    TextMetrics { id: campaignWidth; text: L10n.strings.menus.campaign.toUpperCase(); font.family: Theme.fonts.regular; font.pixelSize: Math.ceil(16 * Theme.heightScale); font.bold: true }
+    TextMetrics { id: optionsWidth; text: L10n.strings.menus.options.toUpperCase(); font.family: Theme.fonts.regular; font.pixelSize: Math.ceil(16 * Theme.heightScale); font.bold: true }
+    TextMetrics { id: addonsWidth; text: L10n.strings.menus.addonsTitle.toUpperCase(); font.family: Theme.fonts.regular; font.pixelSize: Math.ceil(16 * Theme.heightScale); font.bold: true }
 
     property int mainNavHeight: Math.ceil(64 * Theme.heightScale)
     property int mainNavBackgroundHeight: Math.ceil(64 * Theme.heightScale) // TODO: Hack!!! Logo image height is 63px should have 64px instead
@@ -80,7 +87,7 @@ Item { id: header
             //append({ label: labels.multiplayer, routeName: "multiplayer" });
             append({ label: labels.options, routeName: "options" });
             //append({ label: labels.achievements, routeName: "achievements" });
-            //append({ label: labels.workshop, routeName: "steamworkshop" });
+            append({ label: labels.addonsTitle, routeName: "steamworkshop" });
         }
     }
 
@@ -126,7 +133,8 @@ Item { id: header
         Component.onCompleted: {
             var labels = L10n.strings.menus;
 
-            append({ label: labels.installed, routeName: "addons", isEnabled: true });
+            append({ label: labels.campaigns, routeName: "addons", isEnabled: true });
+            append({ label: labels.subscribed, routeName: "subscribed", isEnabled: true });
             append({ label: labels.browse, routeName: "browse", isEnabled: true });
         }
     }
@@ -138,7 +146,7 @@ Item { id: header
         z: 2
 
         Image { id: backgroundImage
-            source: "image://game/ui/images/nav-background.png"
+            source: "image://game/ui/themes/default/images/nav-background.png"
             opacity: Theme.opacity.mainNav
 
             anchors.left: parent.left
@@ -157,7 +165,7 @@ Item { id: header
                 height: parent.height
 
                 Image {
-                    source: "image://game/ui/images/nav-logo.png"
+                    source: "image://game/ui/themes/default/images/nav-logo.png"
 
                     height: logoDimension
                     width: logoDimension
@@ -177,6 +185,7 @@ Item { id: header
                 model: mainNavModel
 
                 delegate: MainNavButton {
+                    buttonWidth: header.mainButtonWidth
                     readonly property string type: "main"
                     objectName: "ui:tab"
                     text: label

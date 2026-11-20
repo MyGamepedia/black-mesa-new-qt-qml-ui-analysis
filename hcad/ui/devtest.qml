@@ -67,11 +67,11 @@ FocusScope {
             }
             */
             console.log(queryHandle, serverEntry.steamApplicationId,
-                        BlackMesaEngine.getSteamApplicationId())
+                        BlackMesaEngine.steamApplicationId)
 
             // if (serverEntry.steamApplicationId === 362890 && serverEntry.gameDirectory === "bms") {
             // if (serverEntry.steamApplicationId === 730 && serverEntry.gameDirectory === "csgo") {
-            if (serverEntry.steamApplicationId === BlackMesaEngine.getSteamApplicationId() && serverEntry.gameDirectory === "bms") {
+            if (serverEntry.steamApplicationId === BlackMesaEngine.steamApplicationId && serverEntry.gameDirectory === "bms") {
                 console.log(JSON.stringify(serverEntry, null, 2))
                 serverEntriesList.model.append(serverEntry)
             }

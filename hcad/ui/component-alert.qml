@@ -3,6 +3,7 @@ import CrowbarCollective 1.0
 
 MouseArea { id: alert
     property bool skrim: true
+    property bool wrapMessage: false
     property alias titleText: headerText.text
     property alias messageText: bodyText.text
     property VisualItemModel buttons
@@ -61,7 +62,8 @@ MouseArea { id: alert
         anchors.verticalCenterOffset: 30000
 
         width: modalWidth
-        height: modalHeight
+        height: alert.wrapMessage
+            ? alert.headerHeight * 2 + alert.padding * 3 + bodyText.implicitHeight : modalHeight
 
         Rectangle { id: background
             anchors.fill: parent
@@ -90,6 +92,9 @@ MouseArea { id: alert
         }
 
         Text { id: bodyText
+            width: alert.wrapMessage ? modal.width : implicitWidth
+            rightPadding: alert.wrapMessage ? alert.padding : 0
+            wrapMode: alert.wrapMessage ? Text.WordWrap : Text.NoWrap
             anchors.topMargin: alert.padding
             anchors.top: header.bottom
             leftPadding: alert.padding
