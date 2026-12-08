@@ -925,6 +925,24 @@ RouteView { id: videoOptionsView
                     usage_ram: labels.video_desc_usage_moderate
                 });
 
+                // Parallax Occlusion Mapping
+                append({
+                    label: labels.video_pom,
+                    type: "select",
+                    valueType: "int",
+                    value: "",
+                    key: "video_pom",
+                    cvar: "r_pom_enabled",
+                    options: [
+                        { label: values.off, value: "0" },
+                        { label: values.on, value: "1" }
+                    ],
+                    description_main: labels.video_desc_help_POM,
+                    usage_cpu: labels.video_desc_usage_minor,
+                    usage_gpu: labels.video_desc_usage_major,
+                    usage_ram: labels.video_desc_usage_moderate
+                });
+
                 // Filtering
                 append({
                     //disabled: false,
@@ -1190,6 +1208,21 @@ RouteView { id: videoOptionsView
                     formatter: 'decimal',
                     stepValue: 0.1,
                     description_main: labels.video_desc_help_GAMMA
+                });
+
+                // Color Correction
+                append({
+                    label: labels.video_colorCorrection,
+                    type: "select",
+                    valueType: "int",
+                    value: "",
+                    key: "video_colorCorrection",
+                    cvar: "mat_colorcorrection",
+                    options: [
+                        { label: values.off, value: "0" },
+                        { label: values.on, value: "1" }
+                    ],
+                    description_main: labels.video_desc_help_ColorCorrection
                 });
 
                 // Checkbox: Unlock Highend Unsupported

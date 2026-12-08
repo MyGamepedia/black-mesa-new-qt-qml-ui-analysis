@@ -7,28 +7,28 @@
     "chapters": [
         {
             "title": "#BMS_Chapter1_Title",
-            "description": "",
+            "description": "Welcom to the Hazard Course.",
             "imageSource": "image://game/ui/campaign/images/chapter1.png",
 			"imageMasterSource": "image://game/ui/campaign/images/chapter1_code.png",
             "levelName": "hc_t0a0"
         },
         {
             "title": "#BMS_Chapter2_Title",
-            "description": "",
+            "description": "Sector A... This place is very interesting... Maybe there is the training course.",
             "imageSource": "image://game/ui/campaign/images/chapter2.png",
 			"imageMasterSource": "image://game/ui/campaign/images/chapter2_code.png",
             "levelName": "hc_t0a0a"
         },
         {
             "title": "#BMS_Chapter3_Title",
-            "description": "",
+            "description": "This is not training. We are in the middle of the Hazard Course. This mission is very hard... I didn't expect this...",
             "imageSource": "image://game/ui/campaign/images/chapter3.png",
 			"imageMasterSource": "image://game/ui/campaign/images/chapter3_code.png",
             "levelName": "hc_t0a2"
         },
         {
             "title": "#BMS_Chapter4_Title",
-            "description": "",
+            "description": "This is my chance to escape.",
             "imageSource": "image://game/ui/campaign/images/chapter4.png",
 			"imageMasterSource": "image://game/ui/campaign/images/chapter4_code.png",
             "levelName": "hc_t0a3",
